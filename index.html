@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>實驗4-4 歐姆定律</title>
+<style>
+:root{--c:#1769aa}
+*{box-sizing:border-box}
+body{font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;margin:0;background:#eef3f8;color:#222;line-height:1.6}
+main{max-width:900px;margin:auto;padding:12px}
+section{background:#fff;border-radius:10px;padding:14px 16px;margin:12px 0;box-shadow:0 1px 4px #0002}
+h1{background:var(--c);color:#fff;margin:0;padding:14px;text-align:center;font-size:1.4rem}
+h2{color:var(--c);border-left:6px solid var(--c);padding-left:8px;font-size:1.15rem;margin-top:0}
+input[type=text],input[type=number],textarea,select{font:inherit;padding:6px;border:1px solid #999;border-radius:6px;max-width:100%}
+textarea{width:100%;min-height:70px}
+table{border-collapse:collapse;width:100%}td,th{border:1px solid #888;padding:6px;text-align:center}
+td input{width:100%;min-width:60px}
+button{font:inherit;background:var(--c);color:#fff;border:0;border-radius:8px;padding:10px 16px;margin:4px;cursor:pointer;min-height:44px}
+button.g{background:#666}button.r{background:#c62828}
+label{margin-right:10px;display:inline-block}
+.lab{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.meter{background:#222;color:#7CFC00;font-family:monospace;font-size:1.6rem;padding:8px 14px;border-radius:8px;min-width:150px;text-align:center}
+.meter small{display:block;color:#ccc;font-size:.8rem}
+canvas{max-width:100%;background:#fff;border:1px solid #ccc}
+.id input{margin:3px}
+.hide{display:none}
+#done{background:#e8f5e9;border:2px solid #2e7d32;text-align:center;font-size:1.1rem}
+.code{font-size:9px;color:#777;word-break:break-all}
+body.pdfmode{background:#fff}body.pdfmode .noprint,body.pdfmode #sim{display:none!important}body.pdfmode section{box-shadow:none;border:1px solid #ccc}body.pdfmode input,body.pdfmode textarea,body.pdfmode select{border:none;border-bottom:1px solid #000}
+@media print{body{background:#fff}.noprint,#sim{display:none!important}section{box-shadow:none;break-inside:avoid;border:1px solid #ccc}input,textarea,select{border:none;border-bottom:1px solid #000}}
+</style></head><body>
+<h1>實驗4-4 歐姆定律(課本第113~115頁)</h1>
+<main>
+<section class="id"><h2>學生資料</h2>
+班級 <input type="text" id="cls" size="6"> 座號 <input type="text" id="no" size="4"> 姓名 <input type="text" id="nm" size="10">
+</section>
+
+<section class="noprint" id="sim"><h2>線上實驗模擬</h2>
+<p>步驟:①選擇電池個數 ②按「閉合開關」 ③讀取伏特計與毫安培計 ④填入下方實驗紀錄。每位同學的電阻器阻值不同。</p>
+<div class="lab">
+<div>電池個數:
+<button class="g" onclick="setB(1)">1個</button><button class="g" onclick="setB(2)">2個</button><button class="g" onclick="setB(3)">3個</button></div>
+<button id="swb" onclick="toggleSw()">閉合開關</button>
+</div>
+<canvas id="circ" width="600" height="230"></canvas>
+<div class="lab">
+<div class="meter"><small>伏特計 (V)</small><span id="vm">0.00</span></div>
+<div class="meter"><small>毫安培計 (mA)</small><span id="im">0.0</span></div>
+<div class="meter"><small>三用電表 (Ω)</small><span id="ohm">---</span></div>
+</div>
+<button class="g" onclick="measureR()">用三用電表測量電阻器(需先拉起開關)</button>
+<p id="simmsg"></p>
+</section>
+
+<section><h2>一、提問與假設</h2>
+<p>電阻器兩端的電壓和通過它的電流會有什麼關係呢?</p>
+<p>假設:當電阻器兩端的電壓越大,則通過電阻器的電流
+<select id="q1"><option value="">請選擇</option><option>越大</option><option>越小</option><option>不變</option></select></p>
+</section>
+
+<section><h2>二、變因設定</h2>
+<table><tr><th>操縱變因</th><td><input type="text" id="v1" placeholder="例:電池個數(電壓)"></td></tr>
+<tr><th>控制變因</th><td><input type="text" id="v2"></td></tr>
+<tr><th>應變變因</th><td><input type="text" id="v3"></td></tr></table>
+</section>
+
+<section><h2>三、選用器材</h2>
+<p>測量電阻器兩端的電壓,應選用
+<select id="q2"><option value="">請選擇</option><option>伏特計</option><option>毫安培計</option></select>;
+測量通過電阻器的電流,應選用
+<select id="q3"><option value="">請選擇</option><option>伏特計</option><option>毫安培計</option></select>。</p>
+<p>電路連接:伏特計與電阻器
+<select id="q4"><option value="">請選擇</option><option>串聯</option><option>並聯</option></select>,
+毫安培計與電阻器
+<select id="q5"><option value="">請選擇</option><option>串聯</option><option>並聯</option></select>。</p>
+</section>
+
+<section><h2>四、實驗計畫</h2>
+<p>哪一個實驗計畫可以驗證你的假設?</p>
+<label><input type="radio" name="plan" value="A"> 利用1~3個電池,測量不同電壓時,通過電阻器的電流大小。</label><br>
+<label><input type="radio" name="plan" value="B"> 利用1~3個電阻,測量不同電阻時,通過電阻器的電流大小。</label>
+<p>步驟Q:要如何增加電壓?
+<select id="q6"><option value="">請選擇</option><option>增加串聯的電池個數</option><option>增加並聯的電池個數</option><option>換較大的電阻器</option></select></p>
+</section>
+
+<section><h2>五、實驗紀錄</h2>
+<table><tr><th>電池個數</th><th>1個</th><th>2個</th><th>3個</th></tr>
+<tr><th>電壓 V (V)</th><td><input type="number" step="any" id="V1" oninput="draw()"></td><td><input type="number" step="any" id="V2" oninput="draw()"></td><td><input type="number" step="any" id="V3" oninput="draw()"></td></tr>
+<tr><th>電流 I (mA)</th><td><input type="number" step="any" id="I1" oninput="draw()"></td><td><input type="number" step="any" id="I2" oninput="draw()"></td><td><input type="number" step="any" id="I3" oninput="draw()"></td></tr>
+<tr><th>電阻 R=V/I (Ω)</th><td><input type="number" step="any" id="R1"></td><td><input type="number" step="any" id="R2"></td><td><input type="number" step="any" id="R3"></td></tr></table>
+<p>電流-電壓關係圖(依你填的數據自動繪製):</p>
+<canvas id="gr" width="500" height="320"></canvas>
+<p>三用電表測量電阻值:<input type="number" step="any" id="M" size="8"> Ω</p>
+</section>
+
+<section><h2>六、結果與討論</h2>
+<p>1. 電阻器兩端電壓V與電流I的比值固定,即電壓與電流成
+<select id="d1"><option value="">請選擇</option><option>正比</option><option>反比</option><option>無關</option></select> 關係。</p>
+<p>I-V 圖是一條
+<select id="d2"><option value="">請選擇</option><option>通過原點的直線</option><option>通過原點的曲線</option><option>水平線</option></select>。</p>
+<p>電阻值等於
+<select id="d3"><option value="">請選擇</option><option>V ÷ I</option><option>V × I</option><option>I ÷ V</option></select>。</p>
+<p>2. 三用電表測得的電阻值和實驗結果
+<select id="d4"><option value="">請選擇</option><option>相同</option><option>不相同</option></select>。
+若不同,可能原因:<textarea id="d5" placeholder="例:電路連接導致電流(或電壓)測量值產生誤差"></textarea></p>
+</section>
+
+<section class="noprint">
+<button id="sub" onclick="submitAll()">送出作業</button>
+<button class="g hide" id="prt" onclick="savePDF()">下載PDF檔</button>
+<button class="g hide" id="prt2" onclick="window.print()">列印(備用)</button>
+<button class="r" onclick="if(confirm('確定清除全部內容?')){localStorage.clear();location.reload()}">重新填寫</button>
+</section>
+
+<section id="done" class="hide noprint">
+✅ 已送出!成績不會顯示,將由老師公布。<br>請按「下載PDF檔」,再把PDF上傳到 Google Classroom。
+</section>
+
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<script>
+const SHEET_URL="https://script.google.com/macros/s/AKfycbyAUDQXun-wrqmYldvKtMM0mHc_iz8CX2rCbj9KX3dPsYcTK0EiQVsRjLCxbc_udMZItw/exec";              // 貼上 Apps Script 部署後的 /exec 網址(留空則不回傳)
+const TOKEN="ohm4-4-請改成自己的暗號";   // 須與 Code.gs 的 TOKEN 相同
+const $=id=>document.getElementById(id);
+let st=JSON.parse(localStorage.getItem('ohmR')||'null');
+if(!st){st={R:[10,12,15,20,25,30][Math.floor(Math.random()*6)],b:1,sw:false,done:false};save()}
+function save(){localStorage.setItem('ohmR',JSON.stringify(st))}
+const R=st.R;
+function setB(n){st.b=n;st.sw=false;upd()}
+function toggleSw(){st.sw=!st.sw;upd()}
+function upd(){
+ $('swb').textContent=st.sw?'拉起開關':'閉合開關';
+ if(st.sw){const V=1.5*st.b;$('vm').textContent=V.toFixed(2);$('im').textContent=(V/R*1000).toFixed(1);}
+ else{$('vm').textContent='0.00';$('im').textContent='0.0';}
+ $('simmsg').textContent='目前電池:'+st.b+' 個('+(1.5*st.b)+' V),開關'+(st.sw?'閉合':'斷開');
+ drawC();save();
+}
+function measureR(){if(st.sw){$('ohm').textContent='請先拉起開關';return}
+ $('ohm').textContent=(R*(1+(Math.random()-.5)*0.02)).toFixed(1)}
+function drawC(){const c=$('circ'),g=c.getContext('2d');g.clearRect(0,0,600,230);
+ g.lineWidth=3;g.strokeStyle='#333';g.font='16px sans-serif';
+ g.strokeRect(60,40,480,140);
+ for(let i=0;i<st.b;i++){g.fillStyle='#e8b800';g.fillRect(72+i*20,30,16,20);g.fillStyle='#000';g.fillText('1.5V',66+i*20,22)}
+ g.fillStyle='#fff';g.fillRect(225,26,50,28);g.fillStyle='#000';g.fillText('開關',232,46);
+ g.beginPath();g.moveTo(225,40);g.lineTo(st.sw?275:262,st.sw?40:28);g.stroke();
+ g.fillStyle='#fff';g.fillRect(380,25,100,30);g.fillStyle='#000';g.fillText('毫安培計(串聯)',382,46);
+ g.fillStyle='#fff';g.fillRect(405,166,80,28);g.fillStyle='#000';g.fillText('電阻器',420,186);
+ g.strokeStyle='#c00';g.beginPath();g.moveTo(405,180);g.lineTo(380,180);g.lineTo(380,215);g.lineTo(485,215);g.lineTo(485,180);g.stroke();
+ g.fillStyle='#c00';g.fillText('伏特計(並聯)',400,212);
+}
+function draw(){const c=$('gr'),g=c.getContext('2d');g.clearRect(0,0,500,320);
+ g.strokeStyle='#000';g.lineWidth=1.5;g.fillStyle='#000';g.font='13px sans-serif';
+ g.beginPath();g.moveTo(50,280);g.lineTo(480,280);g.moveTo(50,280);g.lineTo(50,20);g.stroke();
+ g.fillText('電壓 V (V)',400,300);g.fillText('電流 I (mA)',5,15);
+ const pts=[1,2,3].map(i=>[parseFloat($('V'+i).value),parseFloat($('I'+i).value)]).filter(p=>!isNaN(p[0])&&!isNaN(p[1]));
+ const mx=Math.max(5,...pts.map(p=>p[0]))*1.1,my=Math.max(10,...pts.map(p=>p[1]))*1.1;
+ const X=v=>50+v/mx*420,Y=i=>280-i/my*250;
+ g.beginPath();g.moveTo(X(0),Y(0));pts.sort((a,b)=>a[0]-b[0]).forEach(p=>g.lineTo(X(p[0]),Y(p[1])));g.strokeStyle='#1769aa';g.stroke();
+ pts.forEach(p=>{g.fillStyle='#c00';g.beginPath();g.arc(X(p[0]),Y(p[1]),5,0,7);g.fill();g.fillStyle='#000';g.fillText(p[0]+','+p[1],X(p[0])+6,Y(p[1])-6)});
+}
+const F='cls no nm q1 q2 q3 q4 q5 q6 v1 v2 v3 V1 V2 V3 I1 I2 I3 R1 R2 R3 M d1 d2 d3 d4 d5'.split(' ');
+function saveF(){const o={};F.forEach(k=>o[k]=$(k).value);o.plan=(document.querySelector('[name=plan]:checked')||{}).value||'';localStorage.setItem('ohmF',JSON.stringify(o))}
+document.addEventListener('input',saveF);document.addEventListener('change',saveF);
+(function load(){const o=JSON.parse(localStorage.getItem('ohmF')||'{}');F.forEach(k=>{if(o[k]!==undefined)$(k).value=o[k]});
+ if(o.plan){const r=document.querySelector('[name=plan][value='+o.plan+']');if(r)r.checked=true}
+ draw();upd();if(st.done)lock()})();
+function lock(){F.forEach(k=>$(k).disabled=true);document.querySelectorAll('[name=plan]').forEach(e=>e.disabled=true);
+ $('sub').classList.add('hide');$('prt').classList.remove('hide');$('prt2').classList.remove('hide');$('done').classList.remove('hide');}
+const near=(a,b,t)=>!isNaN(a)&&Math.abs(a-b)<=Math.abs(b)*t;
+function grade(){
+ const s={},v=k=>$(k).value.trim();
+ s['假設']=v('q1')=='越大'?5:0;
+ s['操縱變因']=/電壓|電池/.test(v('v1'))?3:0;
+ s['控制變因']=/電阻/.test(v('v2'))?3:0;
+ s['應變變因']=/電流/.test(v('v3'))?3:0;
+ s['器材']=(v('q2')=='伏特計'?3:0)+(v('q3')=='毫安培計'?3:0);
+ s['連接']=(v('q4')=='並聯'?3:0)+(v('q5')=='串聯'?3:0);
+ s['實驗計畫']=(document.querySelector('[name=plan]:checked')||{}).value=='A'?5:0;
+ s['增加電壓']=v('q6')=='增加串聯的電池個數'?4:0;
+ let t=0;const Rs=[];
+ for(let i=1;i<=3;i++){
+  const V=parseFloat(v('V'+i)),I=parseFloat(v('I'+i)),Rr=parseFloat(v('R'+i));
+  if(near(V,1.5*i,.1))t+=3;
+  if(near(I,1.5*i/R*1000,.1))t+=4;
+  if(!isNaN(V)&&!isNaN(I)&&I>0&&near(Rr,V/I*1000,.1)&&near(Rr,R,.15))t+=4;
+  if(!isNaN(Rr))Rs.push(Rr);
+ }
+ s['數據表']=t;
+ s['三用電表']=near(parseFloat(v('M')),R,.08)?6:0;
+ s['正比']=v('d1')=='正比'?8:0;
+ s['圖形']=v('d2')=='通過原點的直線'?5:0;
+ s['R公式']=v('d3')=='V ÷ I'?5:0;
+ const avg=Rs.length?Rs.reduce((a,b)=>a+b)/Rs.length:NaN,M=parseFloat(v('M'));
+ const same=!isNaN(avg)&&!isNaN(M)&&Math.abs(avg-M)/M<.05;
+ s['相同/不同']=(v('d4')&&((v('d4')=='相同')==same))?5:0;
+ s['原因']=same?(v('d4')=='相同'?3:0):(v('d5').length>=5&&/誤差|讀|電流|電壓|電路|接|電阻|電池|內阻/.test(v('d5'))?3:0);
+ return s;
+}
+function submitAll(){
+ if(!$('cls').value||!$('no').value||!$('nm').value){alert('請先填寫班級、座號、姓名');return}
+ if(!confirm('送出後無法修改,確定送出?'))return;
+ const s=grade(),total=Object.values(s).reduce((a,b)=>a+b,0);
+ const rec={cls:$('cls').value,no:$('no').value,nm:$('nm').value,R,total,detail:s,t:new Date().toLocaleString()};
+ st.done=true;save();
+ if(SHEET_URL)fetch(SHEET_URL,{method:'POST',mode:'no-cors',body:JSON.stringify(Object.assign({token:TOKEN},rec))}).catch(()=>{});
+ lock();
+}
+function savePDF(){
+ const name='歐姆定律_'+$('cls').value+'班'+$('no').value+'號_'+$('nm').value+'.pdf';
+ if(typeof html2pdf==='undefined'){alert('PDF工具載入失敗,請檢查網路,或改按「列印(備用)」後選擇「另存為PDF」');return}
+ document.body.classList.add('pdfmode');
+ window.scrollTo(0,0);
+ html2pdf().set({margin:8,filename:name,image:{type:'jpeg',quality:0.95},
+  html2canvas:{scale:2,useCORS:true,scrollY:0},
+  jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},
+  pagebreak:{mode:['css','legacy'],avoid:'section'}
+ }).from(document.querySelector('main')).save()
+ .catch(()=>alert('下載失敗,請改按「列印(備用)」'))
+ .finally(()=>document.body.classList.remove('pdfmode'));
+}
+</script></body></html>
