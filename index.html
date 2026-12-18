@@ -87,7 +87,6 @@ body.pdfmode{background:#fff}body.pdfmode .noprint,body.pdfmode #sim{display:non
 <tr><th>電阻 R=V/I (Ω)</th><td><input type="number" step="any" id="R1"></td><td><input type="number" step="any" id="R2"></td><td><input type="number" step="any" id="R3"></td></tr></table>
 <p>電流-電壓關係圖(依你填的數據自動繪製):</p>
 <canvas id="gr" width="500" height="320"></canvas>
-<p>電阻器色碼讀值:<input type="number" step="any" id="cc" size="8"> Ω</p>
 <p>三用電表測量電阻值(自行換算成Ω):<input type="number" step="any" id="M" size="8"> Ω</p>
 </section>
 
@@ -396,7 +395,7 @@ function draw(){const c=$('gr'),g=c.getContext('2d');g.clearRect(0,0,500,320);
  g.beginPath();g.moveTo(X(0),Y(0));pts.sort((a,b)=>a[0]-b[0]).forEach(p=>g.lineTo(X(p[0]),Y(p[1])));g.strokeStyle='#1769aa';g.stroke();
  pts.forEach(p=>{g.fillStyle='#c00';g.beginPath();g.arc(X(p[0]),Y(p[1]),5,0,7);g.fill();g.fillStyle='#000';g.fillText(p[0]+','+p[1],X(p[0])+6,Y(p[1])-6)});
 }
-const F='cls no nm q1 q2 q3 q6 v1 v2 v3 V1 V2 V3 I1 I2 I3 R1 R2 R3 cc M d1 d2 d3 d4 d5'.split(' ');
+const F='cls no nm q1 q2 q3 q6 v1 v2 v3 V1 V2 V3 I1 I2 I3 R1 R2 R3 M d1 d2 d3 d4 d5'.split(' ');
 function saveF(){const o={};F.forEach(k=>o[k]=$(k).value);o.plan=(document.querySelector('[name=plan]:checked')||{}).value||'';localStorage.setItem('ohmF',JSON.stringify(o))}
 document.addEventListener('input',saveF);document.addEventListener('change',saveF);
 (function load(){const o=JSON.parse(localStorage.getItem('ohmF')||'{}');F.forEach(k=>{if(o[k]!==undefined)$(k).value=o[k]});
@@ -424,8 +423,7 @@ function grade(){
   if(!isNaN(Rr))Rs.push(Rr);
  }
  s['數據表']=t;
- s['三用電表']=near(parseFloat(v('M')),R*st.m,.08)?6:0;
- s['色碼']=near(parseFloat(v('cc')),R,.01)?4:0;
+ s['三用電表']=near(parseFloat(v('M')),R*st.m,.08)?10:0;
  s['正比']=v('d1')=='正比'?8:0;
  s['圖形']=v('d2')=='通過原點的直線'?3:0;
  s['R公式']=v('d3')=='V ÷ I'?3:0;
