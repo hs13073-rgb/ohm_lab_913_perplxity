@@ -26,7 +26,12 @@ canvas{max-width:100%;background:#fff;border:1px solid #ccc}
 #done{background:#e8f5e9;border:2px solid #2e7d32;text-align:center;font-size:1.1rem}
 .code{font-size:9px;color:#777;word-break:break-all}
 body.pdfmode{background:#fff}body.pdfmode .noprint,body.pdfmode #sim{display:none!important}body.pdfmode section{box-shadow:none;border:1px solid #ccc}body.pdfmode input,body.pdfmode textarea,body.pdfmode select{border:none;border-bottom:1px solid #000}
-@media print{body{background:#fff}.noprint,#sim{display:none!important}section{box-shadow:none;break-inside:avoid;border:1px solid #ccc}input,textarea,select{border:none;border-bottom:1px solid #000}}
+main{max-width:1500px}
+.cols{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;align-items:start}
+.colL,.colR{min-width:0}
+@media(min-width:1000px){.colL,.colR{max-height:calc(100vh - 160px);overflow-y:auto;padding-right:4px}}
+@media(max-width:999px){.cols{grid-template-columns:1fr}}
+@media print{.cols{display:block}.colL,.colR{max-height:none;overflow:visible}body{background:#fff}.noprint,#sim{display:none!important}section{box-shadow:none;break-inside:avoid;border:1px solid #ccc}input,textarea,select{border:none;border-bottom:1px solid #000}}
 </style></head><body>
 <h1>實驗4-4 歐姆定律(課本第113~115頁)</h1>
 <div id="zoom" class="hide noprint" onclick="closeZoom()" style="position:fixed;left:0;top:0;width:100%;height:100%;background:rgba(0,0,0,.78);z-index:9999;display:flex;align-items:center;justify-content:center;flex-direction:column">
@@ -37,10 +42,12 @@ body.pdfmode{background:#fff}body.pdfmode .noprint,body.pdfmode #sim{display:non
 班級 <input type="text" id="cls" size="6"> 座號 <input type="text" id="no" size="4"> 姓名 <input type="text" id="nm" size="10">
 </section>
 
+<div class="cols"><div class="colL">
 <section id="dg"><h2>規畫電路圖(先組裝電路圖,再實際接線)</h2>
-<p>請依照下列敘述,把元件拖曳到「組裝區」,再點選元件兩端的接點畫出導線:<b>先將伏特計和電阻器並聯,再一起與毫安培計串聯,最後與電池及開關連接成通路。</b>(提示:電池的長線為正極 +,電流由電表的 + 進、− 出。點一下元件會出現 ↻,可旋轉方向。)</p>
+<p>請依照下列敘述,把元件拖曳到「組裝區」,再點選元件兩端的接點畫出導線:<b>先將伏特計和電阻器並聯,再一起與毫安培計串聯,最後與電池及開關連接成通路。</b>(提示:電池的長線為正極 +,電流由電表的 + 進、− 出。按「檢核電路圖」可查看是否正確。點一下元件會出現 ↻,可旋轉方向。)</p>
 <svg id="dsvg" viewBox="0 0 760 440" style="width:100%;max-width:760px;background:#fff;border:1px solid #ccc;user-select:none"></svg>
-<div class="noprint"><button class="g" onclick="clearDW()">清除導線</button><button class="g" onclick="resetD()">元件歸位重畫</button></div>
+<div class="noprint"><button onclick="checkD()">檢核電路圖</button><button class="g" onclick="clearDW()">清除導線</button><button class="g" onclick="resetD()">元件歸位重畫</button></div>
+<div id="dmsg" style="line-height:1.9"></div>
 </section>
 <section class="noprint" id="sim"><h2>線上實驗操作(請自己接線、讀表)</h2>
 <p>請依照你畫的電路圖實際接線。① 電池盒有 1 個黑色(−)和 3 個紅色接點(1.5V、3.0V、4.5V),取越高的接點電壓越大。② 毫安培計、伏特計都是<b>1個黑鈕(−)+3個紅鈕(量程)</b>,請自己選擇量程,電流由<b>紅鈕流入、黑鈕流出</b>。③ 點一個接點再點另一個接點即可接上導線(最多6條),點導線可拆除;點「開關」可閉合/拉起。④ 每個紅鈕對應一圈刻度(圈末標示量程),請讀所接紅鈕對應的那一圈刻度,並自行估讀最小刻度的下一位。</p>
@@ -55,6 +62,8 @@ body.pdfmode{background:#fff}body.pdfmode .noprint,body.pdfmode #sim{display:non
 <p style="font-size:.9rem">四環色碼:第1環=十位數,第2環=個位數,第3環=倍率,第4環=誤差(金色 ±5%)。</p></details>
 </section>
 
+</div>
+<div class="colR">
 <section><h2>一、提問與假設</h2>
 <p>電阻器兩端的電壓和通過它的電流會有什麼關係呢?</p>
 <p>假設:當電阻器兩端的電壓越大,則通過電阻器的電流
@@ -115,6 +124,7 @@ body.pdfmode{background:#fff}body.pdfmode .noprint,body.pdfmode #sim{display:non
 ✅ 已送出!成績不會顯示,將由老師公布。<br>請按「下載PDF檔」,再把PDF上傳到 Google Classroom。
 </section>
 
+</div></div>
 </main>
 
 <script>
@@ -347,8 +357,8 @@ function pickD(t){
  if(!st.dg.w.some(w=>(w[0]===a&&w[1]===b)||(w[0]===b&&w[1]===a)))st.dg.w.push([a,b]);
  st.dg.ok=false;updD();
 }
-function clearDW(){st.dg.w=[];st.dg.ok=false;dsel=null;updD()}
-function resetD(){st.dg.pos=JSON.parse(JSON.stringify(DPOS0));st.dg.rot=Object.assign({},DROT0);dcomp=null;st.dg.w=[];st.dg.ok=false;dsel=null;updD()}
+function clearDW(){st.dg.w=[];st.dg.ok=false;dsel=null;$('dmsg').textContent='';updD()}
+function resetD(){st.dg.pos=JSON.parse(JSON.stringify(DPOS0));st.dg.rot=Object.assign({},DROT0);dcomp=null;st.dg.w=[];st.dg.ok=false;dsel=null;$('dmsg').textContent='';updD()}
 function checkD(silent){
  const ids=Object.keys(DT),p={};ids.forEach(i=>p[i]=i);
  const f=x=>p[x]===x?x:(p[x]=f(p[x]));
@@ -385,7 +395,10 @@ function checkD(silent){
   [vPol,'伏特計的正負極接法正確','伏特計的 + 接點要接在電阻器電位較高(靠近電池正極)的一端。']];
  const pass=items.every(i=>i[0]);
  const score=(aPol&&loop&&!short?3:0)+(vPol&&loop&&!short?3:0);
- return{pass,score};
+ if(silent)return{pass,score};
+ st.dg.ok=pass;
+ $('dmsg').innerHTML=items.map(i=>(i[0]?'✅ ':'❌ ')+(i[0]?i[1]:i[2])).join('<br>')+(pass?'<br><b style="color:#2e7d32">電路圖正確!請在下方依照電路圖實際接線。</b>':'<br><span style="color:#555">未通過也可以繼續進行實驗。</span>');
+ updD();return{pass,score};
 }
 function draw(){const c=$('gr'),g=c.getContext('2d');g.clearRect(0,0,500,320);
  g.strokeStyle='#000';g.lineWidth=1.5;g.fillStyle='#000';g.font='13px sans-serif';
