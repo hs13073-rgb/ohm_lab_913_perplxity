@@ -37,14 +37,13 @@ body.pdfmode{background:#fff}body.pdfmode .noprint,body.pdfmode #sim{display:non
 班級 <input type="text" id="cls" size="6"> 座號 <input type="text" id="no" size="4"> 姓名 <input type="text" id="nm" size="10">
 </section>
 
-<section id="dg"><h2>規畫電路圖(先組裝電路圖,通過檢核後才能實際接線)</h2>
+<section id="dg"><h2>規畫電路圖(先組裝電路圖,再實際接線)</h2>
 <p>請依照下列敘述,把元件拖曳到「組裝區」,再點選元件兩端的接點畫出導線:<b>先將伏特計和電阻器並聯,再一起與毫安培計串聯,最後與電池及開關連接成通路。</b>(提示:電池的長線為正極 +,電流由電表的 + 進、− 出。點一下元件會出現 ↻,可旋轉方向。)</p>
 <svg id="dsvg" viewBox="0 0 760 440" style="width:100%;max-width:760px;background:#fff;border:1px solid #ccc;user-select:none"></svg>
-<div class="noprint"><button onclick="checkD()">檢核電路圖</button><button class="g" onclick="clearDW()">清除導線</button><button class="g" onclick="resetD()">元件歸位重畫</button></div>
-<div id="dmsg" style="line-height:1.9"></div>
+<div class="noprint"><button class="g" onclick="clearDW()">清除導線</button><button class="g" onclick="resetD()">元件歸位重畫</button></div>
 </section>
-<section class="noprint hide" id="sim"><h2>線上實驗操作(請自己接線、讀表)</h2>
-<p>請依照你剛才通過檢核的電路圖實際接線。① 電池盒有 1 個黑色(−)和 3 個紅色接點(1.5V、3.0V、4.5V),取越高的接點電壓越大。② 毫安培計、伏特計都是<b>1個黑鈕(−)+3個紅鈕(量程)</b>,請自己選擇量程,電流由<b>紅鈕流入、黑鈕流出</b>。③ 點一個接點再點另一個接點即可接上導線(最多6條),點導線可拆除;點「開關」可閉合/拉起。④ 每個紅鈕對應一圈刻度(圈末標示量程),請讀所接紅鈕對應的那一圈刻度,並自行估讀最小刻度的下一位。</p>
+<section class="noprint" id="sim"><h2>線上實驗操作(請自己接線、讀表)</h2>
+<p>請依照你畫的電路圖實際接線。① 電池盒有 1 個黑色(−)和 3 個紅色接點(1.5V、3.0V、4.5V),取越高的接點電壓越大。② 毫安培計、伏特計都是<b>1個黑鈕(−)+3個紅鈕(量程)</b>,請自己選擇量程,電流由<b>紅鈕流入、黑鈕流出</b>。③ 點一個接點再點另一個接點即可接上導線(最多6條),點導線可拆除;點「開關」可閉合/拉起。④ 每個紅鈕對應一圈刻度(圈末標示量程),請讀所接紅鈕對應的那一圈刻度,並自行估讀最小刻度的下一位。</p>
 <svg id="svg" viewBox="0 0 760 770" style="width:100%;max-width:760px;background:#fafafa;border:1px solid #ccc;touch-action:manipulation;user-select:none"></svg>
 <div><button class="g" onclick="clearW()">清除所有導線</button> <span id="wcount"></span></div>
 <p id="simmsg" style="font-weight:bold"></p>
@@ -316,7 +315,6 @@ function updD(){
   const c=st.dg.pos[k],ang=st.dg.rot[k],g=E('g',{transform:`translate(${c[0]},${c[1]})`});
   if(dcomp===k)g.appendChild(E('rect',{x:-33,y:-33,width:66,height:66,rx:8,fill:'#fffde7',stroke:'#fbc02d','stroke-width':2,'stroke-dasharray':'4 3'}));
   const gs=E('g',{transform:`rotate(${ang})`});symbol(gs,k,ang);g.appendChild(gs);
-  g.appendChild(E('text',{x:0,y:-54,'text-anchor':'middle','font-size':12},DC[k]));
   const body=E('rect',{x:-30,y:-30,width:60,height:60,fill:'transparent',style:'cursor:grab;touch-action:none'});
   body.onpointerdown=ev=>{dgrag={k,g,moved:false};ev.preventDefault()};g.appendChild(body);
   Object.keys(DT).filter(t=>DT[t][0]===k).forEach(t=>{const d=DT[t],v=dvec(t);
@@ -334,7 +332,6 @@ function updD(){
   st.dg.pos[dgrag.k]=[x,y];dgrag.g.setAttribute('transform',`translate(${x},${y})`);drawWires()};
  const end=()=>{if(!dgrag)return;const d=dgrag;dgrag=null;if(!d.moved)dcomp=(dcomp===d.k?null:d.k);save();updD()};
  s.onpointerup=end;s.onpointercancel=end;
- $('sim').classList[st.dg.ok?'remove':'add']('hide');
  save();
 }
 function rotD(k){st.dg.rot[k]=(st.dg.rot[k]+90)%360;st.dg.ok=false;updD()}
@@ -350,8 +347,8 @@ function pickD(t){
  if(!st.dg.w.some(w=>(w[0]===a&&w[1]===b)||(w[0]===b&&w[1]===a)))st.dg.w.push([a,b]);
  st.dg.ok=false;updD();
 }
-function clearDW(){st.dg.w=[];st.dg.ok=false;dsel=null;$('dmsg').textContent='';updD()}
-function resetD(){st.dg.pos=JSON.parse(JSON.stringify(DPOS0));st.dg.rot=Object.assign({},DROT0);dcomp=null;st.dg.w=[];st.dg.ok=false;dsel=null;$('dmsg').textContent='';updD()}
+function clearDW(){st.dg.w=[];st.dg.ok=false;dsel=null;updD()}
+function resetD(){st.dg.pos=JSON.parse(JSON.stringify(DPOS0));st.dg.rot=Object.assign({},DROT0);dcomp=null;st.dg.w=[];st.dg.ok=false;dsel=null;updD()}
 function checkD(silent){
  const ids=Object.keys(DT),p={};ids.forEach(i=>p[i]=i);
  const f=x=>p[x]===x?x:(p[x]=f(p[x]));
@@ -388,10 +385,7 @@ function checkD(silent){
   [vPol,'伏特計的正負極接法正確','伏特計的 + 接點要接在電阻器電位較高(靠近電池正極)的一端。']];
  const pass=items.every(i=>i[0]);
  const score=(aPol&&loop&&!short?3:0)+(vPol&&loop&&!short?3:0);
- if(silent)return{pass,score};
- st.dg.ok=pass;
- $('dmsg').innerHTML=items.map(i=>(i[0]?'✅ ':'❌ ')+(i[0]?i[1]:i[2])).join('<br>')+(pass?'<br><b style="color:#2e7d32">電路圖正確!請在下方依照電路圖實際接線。</b>':'');
- updD();return{pass,score};
+ return{pass,score};
 }
 function draw(){const c=$('gr'),g=c.getContext('2d');g.clearRect(0,0,500,320);
  g.strokeStyle='#000';g.lineWidth=1.5;g.fillStyle='#000';g.font='13px sans-serif';
