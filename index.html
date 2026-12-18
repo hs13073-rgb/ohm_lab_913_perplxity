@@ -35,7 +35,7 @@ body.pdfmode{background:#fff}body.pdfmode .noprint,body.pdfmode #sim{display:non
 </section>
 
 <section id="dg"><h2>規畫電路圖(先組裝電路圖,通過檢核後才能實際接線)</h2>
-<p>請依照下列敘述,把元件拖曳到「組裝區」,再點選元件兩端的接點畫出導線:<b>先將伏特計和電阻器並聯,再一起與毫安培計串聯,最後與電池及開關連接成通路。</b>(提示:電池的長線為正極 +,電流由電表的 + 進、− 出。)</p>
+<p>請依照下列敘述,把元件拖曳到「組裝區」,再點選元件兩端的接點畫出導線:<b>先將伏特計和電阻器並聯,再一起與毫安培計串聯,最後與電池及開關連接成通路。</b>(提示:電池的長線為正極 +,電流由電表的 + 進、− 出。點一下元件會出現 ↻,可旋轉方向。)</p>
 <svg id="dsvg" viewBox="0 0 760 440" style="width:100%;max-width:760px;background:#fff;border:1px solid #ccc;user-select:none"></svg>
 <div class="noprint"><button onclick="checkD()">檢核電路圖</button><button class="g" onclick="clearDW()">清除導線</button><button class="g" onclick="resetD()">元件歸位重畫</button></div>
 <div id="dmsg" style="line-height:1.9"></div>
@@ -275,51 +275,62 @@ function pick(k){
  if(st.wires.length>=6){upd();$('simmsg').textContent='導線只有6條,請先點一下導線拆除再重接。';return}
  st.wires.push([a,b]);upd();
 }
-const DC={bat:'電池',sw:'開關',res:'電阻器',vm:'伏特計',am:'毫安培計'};
+const DC={bat:'電池(長線為+)',sw:'開關',res:'電阻器',vm:'伏特計',am:'毫安培計'};
 const DT={'bat-':['bat',-40,'−'],'bat+':['bat',40,'+'],sw1:['sw',-40,''],sw2:['sw',40,''],res1:['res',-40,''],res2:['res',40,''],
  'vm+':['vm',-40,'+'],'vm-':['vm',40,'−'],'am+':['am',-40,'+'],'am-':['am',40,'−']};
 const DPOS0={bat:[90,385],sw:[240,385],res:[390,385],vm:[540,385],am:[680,385]};
+const DROT0={bat:0,sw:0,res:0,vm:0,am:0};
 if(!st.dg)st.dg={pos:JSON.parse(JSON.stringify(DPOS0)),w:[],ok:false};
-let dsel=null,dgrag=null;
-function dp(id){const t=DT[id],c=st.dg.pos[t[0]];return[c[0]+t[1],c[1]]}
-function dpath(a,b){const A=dp(a),B=dp(b),da=DT[a][1]<0?-1:1,db=DT[b][1]<0?-1:1,m=(A[1]+B[1])/2;
- if(A[1]===B[1]&&da!==db&&((A[0]<B[0])===(da>0)))return`M${A[0]},${A[1]} L${B[0]},${B[1]}`;
- const x1=A[0]+da*26,x2=B[0]+db*26;
- return`M${A[0]},${A[1]} L${x1},${A[1]} L${x1},${m} L${x2},${m} L${x2},${B[1]} L${B[0]},${B[1]}`}
-function symbol(g,k){
+if(!st.dg.rot)st.dg.rot=Object.assign({},DROT0);
+let dsel=null,dgrag=null,dcomp=null;
+function dvec(id){const t=DT[id],a=st.dg.rot[t[0]]*Math.PI/180,sg=t[1]<0?-1:1;
+ return{x:Math.round(sg*Math.cos(a)),y:Math.round(sg*Math.sin(a)),dx:Math.round(t[1]*Math.cos(a)),dy:Math.round(t[1]*Math.sin(a))}}
+function dp(id){const c=st.dg.pos[DT[id][0]],v=dvec(id);return[c[0]+v.dx,c[1]+v.dy]}
+function dpath(a,b){const A=dp(a),B=dp(b),ua=dvec(a),ub=dvec(b);
+ const P1=[A[0]+ua.x*26,A[1]+ua.y*26],P2=[B[0]+ub.x*26,B[1]+ub.y*26];
+ const mid=ua.x!==0?[P1[0],P2[1]]:[P2[0],P1[1]];
+ return`M${A[0]},${A[1]} L${P1[0]},${P1[1]} L${mid[0]},${mid[1]} L${P2[0]},${P2[1]} L${B[0]},${B[1]}`}
+function symbol(g,k,ang){
  const L=(x1,y1,x2,y2,w)=>g.appendChild(E('line',{x1,y1,x2,y2,stroke:'#000','stroke-width':w||2.2,'stroke-linecap':'round'}));
- const Tx=(x,y,t,sz)=>g.appendChild(E('text',{x,y,'text-anchor':'middle','font-size':sz||13},t));
- if(k==='bat'){L(-40,0,-26,0);for(let i=0;i<3;i++){L(-26+i*18,-9,-26+i*18,9,3);L(-18+i*18,-18,-18+i*18,18,3)}L(18,0,40,0);Tx(0,-26,'電池(長線為+)',12)}
- if(k==='sw'){L(-40,0,-14,0);L(14,0,40,0);g.appendChild(E('circle',{cx:-14,cy:0,r:3,fill:'#000'}));g.appendChild(E('circle',{cx:14,cy:0,r:3,fill:'#000'}));L(-14,0,10,-16);Tx(0,-26,'開關',12)}
- if(k==='res'){L(-40,0,-22,0);L(22,0,40,0);g.appendChild(E('rect',{x:-22,y:-8,width:44,height:16,fill:'#fff',stroke:'#000','stroke-width':2.2}));Tx(0,-26,'電阻器',12)}
- if(k==='vm'||k==='am'){L(-40,0,-22,0);L(22,0,40,0);g.appendChild(E('circle',{cx:0,cy:0,r:22,fill:'#fff',stroke:'#000','stroke-width':2.2}));Tx(0,6,k==='vm'?'V':'mA',k==='vm'?18:14);Tx(0,-30,k==='vm'?'伏特計':'毫安培計',12)}
+ if(k==='bat'){L(-40,0,-26,0);for(let i=0;i<3;i++){L(-26+i*18,-9,-26+i*18,9,3);L(-18+i*18,-18,-18+i*18,18,3)}L(18,0,40,0)}
+ if(k==='sw'){L(-40,0,-14,0);L(14,0,40,0);g.appendChild(E('circle',{cx:-14,cy:0,r:3,fill:'#000'}));g.appendChild(E('circle',{cx:14,cy:0,r:3,fill:'#000'}));L(-14,0,10,-16)}
+ if(k==='res'){L(-40,0,-22,0);L(22,0,40,0);g.appendChild(E('rect',{x:-22,y:-8,width:44,height:16,fill:'#fff',stroke:'#000','stroke-width':2.2}))}
+ if(k==='vm'||k==='am'){L(-40,0,-22,0);L(22,0,40,0);g.appendChild(E('circle',{cx:0,cy:0,r:22,fill:'#fff',stroke:'#000','stroke-width':2.2}));
+  g.appendChild(E('text',{x:0,y:6,'text-anchor':'middle','font-size':k==='vm'?18:14,transform:`rotate(${-ang})`},k==='vm'?'V':'mA'))}
 }
 function updD(){
  const s=$('dsvg');s.innerHTML='';
  s.appendChild(E('rect',{x:10,y:10,width:740,height:320,rx:10,fill:'#fcfcfc',stroke:'#90a4ae','stroke-dasharray':'6 4'}));
- s.appendChild(E('text',{x:24,y:32,'font-size':13,fill:'#607d8b'},'組裝區:把元件拖曳到這裡,再連接導線'));
+ s.appendChild(E('text',{x:24,y:32,'font-size':13,fill:'#607d8b'},'組裝區:把元件拖曳到這裡,點元件可旋轉,再連接導線'));
  s.appendChild(E('rect',{x:10,y:340,width:740,height:90,rx:10,fill:'#eceff1'}));
  s.appendChild(E('text',{x:24,y:358,'font-size':13,fill:'#607d8b'},'元件區'));
- const gW=E('g',{}),gC=E('g',{});s.appendChild(gW);s.appendChild(gC);
- window.gWd=gW;
+ const gW=E('g',{}),gC=E('g',{});s.appendChild(gW);s.appendChild(gC);window.gWd=gW;
  Object.keys(DC).forEach(k=>{
-  const c=st.dg.pos[k],g=E('g',{transform:`translate(${c[0]},${c[1]})`});symbol(g,k);
+  const c=st.dg.pos[k],ang=st.dg.rot[k],g=E('g',{transform:`translate(${c[0]},${c[1]})`});
+  if(dcomp===k)g.appendChild(E('rect',{x:-33,y:-33,width:66,height:66,rx:8,fill:'#fffde7',stroke:'#fbc02d','stroke-width':2,'stroke-dasharray':'4 3'}));
+  const gs=E('g',{transform:`rotate(${ang})`});symbol(gs,k,ang);g.appendChild(gs);
+  g.appendChild(E('text',{x:0,y:-54,'text-anchor':'middle','font-size':12},DC[k]));
   const body=E('rect',{x:-30,y:-30,width:60,height:60,fill:'transparent',style:'cursor:grab;touch-action:none'});
-  body.onpointerdown=ev=>{dgrag={k,g};ev.preventDefault()};g.appendChild(body);
-  Object.keys(DT).filter(t=>DT[t][0]===k).forEach(t=>{const d=DT[t];
-   g.appendChild(E('circle',{cx:d[1],cy:0,r:8,fill:dsel===t?'#ffeb3b':(t==='bat+'||t==='vm+'||t==='am+'?'#e53935':'#fff'),stroke:'#000','stroke-width':2}));
-   if(d[2])g.appendChild(E('text',{x:d[1],y:22,'text-anchor':'middle','font-size':13,'font-weight':'bold',fill:'#b71c1c'},d[2]));
-   const h=E('circle',{cx:d[1],cy:0,r:17,fill:'transparent',style:'cursor:pointer'});h.onclick=()=>pickD(t);g.appendChild(h)});
-  gC.appendChild(g);g._k=k;DG[k]=g});
+  body.onpointerdown=ev=>{dgrag={k,g,moved:false};ev.preventDefault()};g.appendChild(body);
+  Object.keys(DT).filter(t=>DT[t][0]===k).forEach(t=>{const d=DT[t],v=dvec(t);
+   g.appendChild(E('circle',{cx:v.dx,cy:v.dy,r:8,fill:dsel===t?'#ffeb3b':(t==='bat+'||t==='vm+'||t==='am+'?'#e53935':'#fff'),stroke:'#000','stroke-width':2}));
+   if(d[2])g.appendChild(E('text',{x:v.dx+(v.x===0?16:0),y:v.dy+(v.x===0?5:22),'text-anchor':'middle','font-size':13,'font-weight':'bold',fill:'#b71c1c'},d[2]));
+   const h=E('circle',{cx:v.dx,cy:v.dy,r:17,fill:'transparent',style:'cursor:pointer'});h.onclick=()=>pickD(t);g.appendChild(h)});
+  if(dcomp===k){g.appendChild(E('circle',{cx:38,cy:-38,r:13,fill:'#1769aa',stroke:'#fff','stroke-width':2}));
+   g.appendChild(E('text',{x:38,y:-32,'text-anchor':'middle','font-size':17,fill:'#fff'},'↻'));
+   const rh=E('circle',{cx:38,cy:-38,r:18,fill:'transparent',style:'cursor:pointer'});rh.onclick=()=>rotD(k);g.appendChild(rh)}
+  gC.appendChild(g)});
  drawWires();
  s.onpointermove=ev=>{if(!dgrag)return;const pt=s.createSVGPoint();pt.x=ev.clientX;pt.y=ev.clientY;const p=pt.matrixTransform(s.getScreenCTM().inverse());
-  const x=Math.max(60,Math.min(700,Math.round(p.x/10)*10)),y=Math.max(45,Math.min(415,Math.round(p.y/10)*10));
+  const x=Math.max(60,Math.min(700,Math.round(p.x/10)*10)),y=Math.max(70,Math.min(415,Math.round(p.y/10)*10));
+  const o=st.dg.pos[dgrag.k];if(o[0]!==x||o[1]!==y)dgrag.moved=true;
   st.dg.pos[dgrag.k]=[x,y];dgrag.g.setAttribute('transform',`translate(${x},${y})`);drawWires()};
- const end=()=>{if(dgrag){dgrag=null;save()}};s.onpointerup=end;s.onpointerleave=end;s.onpointercancel=end;
+ const end=()=>{if(!dgrag)return;const d=dgrag;dgrag=null;if(!d.moved)dcomp=(dcomp===d.k?null:d.k);save();updD()};
+ s.onpointerup=end;s.onpointercancel=end;
  $('sim').classList[st.dg.ok?'remove':'add']('hide');
  save();
 }
-const DG={};
+function rotD(k){st.dg.rot[k]=(st.dg.rot[k]+90)%360;st.dg.ok=false;updD()}
 function drawWires(){const gW=window.gWd;if(!gW)return;gW.innerHTML='';
  st.dg.w.forEach((w,i)=>{const d=dpath(w[0],w[1]);
   gW.appendChild(E('path',{d,fill:'none',stroke:COL[i%6],'stroke-width':3.5,'stroke-linejoin':'round'}));
@@ -333,7 +344,7 @@ function pickD(t){
  st.dg.ok=false;updD();
 }
 function clearDW(){st.dg.w=[];st.dg.ok=false;dsel=null;$('dmsg').textContent='';updD()}
-function resetD(){st.dg.pos=JSON.parse(JSON.stringify(DPOS0));st.dg.w=[];st.dg.ok=false;dsel=null;$('dmsg').textContent='';updD()}
+function resetD(){st.dg.pos=JSON.parse(JSON.stringify(DPOS0));st.dg.rot=Object.assign({},DROT0);dcomp=null;st.dg.w=[];st.dg.ok=false;dsel=null;$('dmsg').textContent='';updD()}
 function checkD(silent){
  const ids=Object.keys(DT),p={};ids.forEach(i=>p[i]=i);
  const f=x=>p[x]===x?x:(p[x]=f(p[x]));
@@ -357,8 +368,8 @@ function checkD(silent){
  const Ia=(V('am+')-V('am-'))/0.5,Ir=(V('res1')-V('res2'))/10,Vv=V('vm+')-V('vm-');
  const loop=Math.abs(Ia)>0.05&&Math.abs(Ir)>0.05;
  const short=(4.5-V('bat+')+V('bat-'))/0.3>1.2;
- const aSer=loop&&Math.abs(Ia-Ir)<0.03*Math.abs(Ia);
- const aPol=aSer&&Ia>0&&Ir>0;
+ const aSer=loop&&Math.abs(Math.abs(Ia)-Math.abs(Ir))<0.03*Math.abs(Ia);
+ const aPol=aSer&&Ia>0;
  const vPar=loop&&Math.abs(Vv)>0.3&&Math.abs(Math.abs(Vv)-Math.abs(Ir)*10)<0.03*Math.abs(Ir)*10;
  const vPol=vPar&&Vv>0;
  const items=[
