@@ -34,18 +34,17 @@ body.pdfmode{background:#fff}body.pdfmode .noprint,body.pdfmode #sim{display:non
 班級 <input type="text" id="cls" size="6"> 座號 <input type="text" id="no" size="4"> 姓名 <input type="text" id="nm" size="10">
 </section>
 
-<section class="noprint" id="sim"><h2>線上實驗操作(請自己接線)</h2>
-<p>電池盒內有3顆1.5V電池串聯,可從「1.5V、3.0V、4.5V」任一接點取電壓。請準備<b>6條導線</b>:點選一個接點,再點選另一個接點,即可接上導線;點一下導線可拆除。電表的 <b>+</b>(紅)接電流流入端,<b>−</b>(黑)接流出端,接反會反偏。點「開關」可閉合或拉起。</p>
-<svg id="svg" viewBox="0 0 660 400" style="width:100%;max-width:720px;background:#fafafa;border:1px solid #ccc;touch-action:manipulation;user-select:none"></svg>
+<section class="noprint" id="sim"><h2>線上實驗操作(請自己接線、讀表)</h2>
+<p>① 電池盒有 1 個黑色(−)和 3 個紅色接點(1.5V、3.0V、4.5V),取越高的接點電壓越大。② 毫安培計、伏特計都是<b>1個黑鈕(−)+3個紅鈕(量程)</b>,請自己選擇量程,電流由<b>紅鈕流入、黑鈕流出</b>。③ 點一個接點再點另一個接點即可接上導線(最多6條),點導線可拆除;點「開關」可閉合/拉起。④ 每個紅鈕對應一圈刻度(圈末標示量程),請讀所接紅鈕對應的那一圈刻度,並自行估讀最小刻度的下一位。</p>
+<svg id="svg" viewBox="0 0 760 770" style="width:100%;max-width:760px;background:#fafafa;border:1px solid #ccc;touch-action:manipulation;user-select:none"></svg>
 <div><button class="g" onclick="clearW()">清除所有導線</button> <span id="wcount"></span></div>
 <p id="simmsg" style="font-weight:bold"></p>
-<div class="lab" style="background:#f3f3f3;padding:8px;border-radius:8px">
-<b>三用電表(測電阻)</b>
-<select id="rng"><option value="">選擇檔位</option><option value="0">OFF</option><option value="1">20M</option><option value="2">2M</option><option value="3">200K</option><option value="4">20K</option><option value="5">2K</option><option value="6">200</option></select>
-<button class="g" onclick="measureR()">用測試棒測量電阻器</button>
-<div class="meter"><small>三用電表讀數</small><span id="ohm">---</span></div>
-</div>
-<p style="font-size:.85rem;color:#555">三用電表測量時,需拉起開關,並先拆除電阻器上的所有導線。檔位的K=10³、M=10⁶,請自行換算成Ω。</p>
+<p style="font-size:.9rem">三用電表測電阻:將旋鈕轉到電阻檔(先選最高檔20M,再依讀值改用較低檔位),<b>黑色測試棒插入 COM、紅色測試棒插入 VΩ</b>(點插孔,再點要接觸的電阻器接點),測量時要拉起開關。K=10³、M=10⁶。</p>
+<details><summary><b>色碼表(點開查看)</b></summary>
+<table style="font-size:.9rem"><tr><th>顏色</th><th>黑</th><th>棕</th><th>紅</th><th>橙</th><th>黃</th><th>綠</th><th>藍</th><th>紫</th><th>灰</th><th>白</th></tr>
+<tr><th>數字</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td><td>9</td></tr>
+<tr><th>倍率</th><td>×1</td><td>×10</td><td>×10²</td><td>×10³</td><td>×10⁴</td><td>×10⁵</td><td>×10⁶</td><td>×10⁷</td><td>×10⁸</td><td>×10⁹</td></tr></table>
+<p style="font-size:.9rem">四環色碼:第1環=十位數,第2環=個位數,第3環=倍率,第4環=誤差(金色 ±5%)。</p></details>
 </section>
 
 <section><h2>一、提問與假設</h2>
@@ -86,7 +85,8 @@ body.pdfmode{background:#fff}body.pdfmode .noprint,body.pdfmode #sim{display:non
 <tr><th>電阻 R=V/I (Ω)</th><td><input type="number" step="any" id="R1"></td><td><input type="number" step="any" id="R2"></td><td><input type="number" step="any" id="R3"></td></tr></table>
 <p>電流-電壓關係圖(依你填的數據自動繪製):</p>
 <canvas id="gr" width="500" height="320"></canvas>
-<p>三用電表測量電阻值:<input type="number" step="any" id="M" size="8"> Ω</p>
+<p>電阻器色碼讀值:<input type="number" step="any" id="cc" size="8"> Ω</p>
+<p>三用電表測量電阻值(自行換算成Ω):<input type="number" step="any" id="M" size="8"> Ω</p>
 </section>
 
 <section><h2>六、結果與討論</h2>
@@ -123,26 +123,40 @@ let st=JSON.parse(localStorage.getItem('ohmR')||'null');
 if(!st){st={R:[10,12,15,20,25,30][Math.floor(Math.random()*6)],b:1,sw:false,done:false};save()}
 function save(){localStorage.setItem('ohmR',JSON.stringify(st))}
 const R=st.R;
-const T={b0:[50,300,'−'],b1:[110,300,'1.5V'],b2:[170,300,'3.0V'],b3:[230,300,'4.5V'],
- w1:[320,300,''],w2:[380,300,''],r1:[470,300,''],r2:[540,300,''],
- 'a+':[100,140,'+'],'a-':[190,140,'−'],'v+':[470,140,'+'],'v-':[580,140,'−']};
+const T={b0:[300,690,'−',1],b1:[420,690,'1.5V',1],b2:[540,690,'3.0V',1],b3:[660,690,'4.5V',1],
+ w1:[295,405,'',0],w2:[365,405,'',0],r1:[460,345,'',0],r2:[720,345,'',0],
+ 'a-':[60,205,'−',0],a1:[140,205,'50mA',0],a2:[210,205,'500mA',0],a3:[280,205,'5A',0],
+ 'v-':[480,205,'−',0],v1:[560,205,'5V',0],v2:[630,205,'15V',0],v3:[700,205,'50V',0]};
+const S={m10:[55,620,'10A'],mA:[100,620,'mA'],mC:[150,620,'COM'],mV:[195,620,'VΩ']};
+const BLACK=['b0','a-','v-'];
 const COL=['#e53935','#1e88e5','#43a047','#fb8c00','#8e24aa','#00897b'];
+const BAND=['#111','#795548','#e53935','#fb8c00','#fdd835','#43a047','#1e88e5','#8e24aa','#9e9e9e','#fafafa'];
+const RA=[2,0.5,0.05],RV=[5e3,15e3,50e3],FSI=[0.05,0.5,5],FSV=[5,15,50];
+const DIAL=['OFF','200','2K','20K','200K','2M','20M','DCV','DCA'];
+const OFS=[0,200,2e3,20e3,200e3,2e6,20e6],ODEC=[0,1,3,2,1,3,2],OSC=[1,1,1e3,1e3,1e3,1e6,1e6];
 let sel=null;
 if(!st.wires)st.wires=[];
-function clearW(){st.wires=[];st.sw=false;sel=null;upd()}
-function solve(){
+if(!st.leads)st.leads={};
+if(!st.m)st.m=1+(Math.random()-.5)*0.04;
+if(st.mr===undefined)st.mr=0;
+function clearW(){st.wires=[];st.leads={};st.sw=false;sel=null;upd()}
+function pos(k){return T[k]||S[k]}
+function solveNet(o){
  const ids=Object.keys(T),p={};ids.forEach(i=>p[i]=i);
  const f=x=>p[x]===x?x:(p[x]=f(p[x]));
  st.wires.forEach(w=>{p[f(w[0])]=f(w[1])});
  if(st.sw)p[f('w1')]=f('w2');
- const cls=[...new Set(ids.map(f))],g0=f('b0'),idx={};
+ const g0=f(o.gnd),cls=[...new Set(ids.map(f))],idx={};
  cls.filter(c=>c!==g0).forEach((c,i)=>idx[c]=i);
  const n=cls.length-1,G=Array.from({length:n},()=>new Array(n).fill(0)),I=new Array(n).fill(0);
  const ix=t=>f(t)===g0?-1:idx[f(t)];
  const add=(a,b,g)=>{const i=ix(a),j=ix(b);if(i>=0)G[i][i]+=g;if(j>=0)G[j][j]+=g;if(i>=0&&j>=0){G[i][j]-=g;G[j][i]-=g}};
- const cells=[['b0','b1'],['b1','b2'],['b2','b3']],gc=1/0.1;
- cells.forEach(c=>{add(c[0],c[1],gc);const j=ix(c[1]),i=ix(c[0]);if(j>=0)I[j]+=1.5*gc;if(i>=0)I[i]-=1.5*gc});
- add('r1','r2',1/R);add('a+','a-',1/0.5);add('v+','v-',1/10000);
+ const cells=[['b0','b1'],['b1','b2'],['b2','b3']],gc=10;
+ cells.forEach(c=>{add(c[0],c[1],gc);if(o.sources){const j=ix(c[1]),i=ix(c[0]);if(j>=0)I[j]+=1.5*gc;if(i>=0)I[i]-=1.5*gc}});
+ add('r1','r2',1/(R*st.m));
+ ['a1','a2','a3'].forEach((a,k)=>add(a,'a-',1/RA[k]));
+ ['v1','v2','v3'].forEach((a,k)=>add(a,'v-',1/RV[k]));
+ if(o.inj){const j=ix(o.inj[0]);if(j>=0)I[j]+=o.inj[1]}
  for(let i=0;i<n;i++)G[i][i]+=1e-9;
  for(let c=0;c<n;c++){let m=c;for(let r=c+1;r<n;r++)if(Math.abs(G[r][c])>Math.abs(G[m][c]))m=r;
   [G[c],G[m]]=[G[m],G[c]];[I[c],I[m]]=[I[m],I[c]];
@@ -151,45 +165,100 @@ function solve(){
  for(let r=n-1;r>=0;r--){let s=I[r];for(let j=r+1;j<n;j++)s-=G[r][j]*x[j];x[r]=s/G[r][r]}
  const V=t=>ix(t)<0?0:x[ix(t)];
  let short=false;cells.forEach(c=>{if(gc*(1.5-(V(c[1])-V(c[0])))>1.5)short=true});
- return{v:V('v+')-V('v-'),i:(V('a+')-V('a-'))/0.5,short};
+ return{V,short};
 }
-function fmt(v,fs,unit,dec,rev){if(v<-0.002*fs)return'反偏';if(v>fs*1.05)return'超載';return Math.max(0,v).toFixed(dec)+' '+unit}
-function svgEl(t,a,txt){const e=document.createElementNS('http://www.w3.org/2000/svg',t);for(const k in a)e.setAttribute(k,a[k]);if(txt!==undefined)e.textContent=txt;return e}
+function readings(){
+ const r=solveNet({gnd:'b0',sources:true});
+ let fa=0,fv=0,ia=0,vv=0;
+ ['a1','a2','a3'].forEach((a,k)=>{const i=(r.V(a)-r.V('a-'))/RA[k];fa+=i/FSI[k];ia+=i});
+ ['v1','v2','v3'].forEach((a,k)=>{const v=r.V(a)-r.V('v-');fv+=v/FSV[k];vv+=v});
+ return{fa,fv,short:r.short};
+}
+function ohmRead(){
+ const k=st.mr;if(k===0)return'';
+ if(k>6)return'0.00';
+ if(!st.leads.mC||!st.leads.mV)return'1';
+ const r=solveNet({gnd:st.leads.mC,sources:false,inj:[st.leads.mV,1]});
+ const Rq=r.V(st.leads.mV);
+ if(Rq>OFS[k])return'1';
+ return Math.max(0,Rq/OSC[k]).toFixed(ODEC[k]);
+}
+function E(t,a,txt){const e=document.createElementNS('http://www.w3.org/2000/svg',t);for(const k in a)e.setAttribute(k,a[k]);if(txt!==undefined)e.textContent=txt;return e}
+function polar(cx,cy,r,deg){const a=deg*Math.PI/180;return[cx+r*Math.sin(a),cy-r*Math.cos(a)]}
+function dialScale(s,cx,cy,r,max,major,minor,name){
+ const A=50,p0=polar(cx,cy,r,-A),p1=polar(cx,cy,r,A);
+ s.appendChild(E('path',{d:`M${p0[0]},${p0[1]} A${r},${r} 0 0 1 ${p1[0]},${p1[1]}`,fill:'none',stroke:'#000','stroke-width':1.2}));
+ const nm=Math.round(max/minor);
+ for(let i=0;i<=nm;i++){const v=i*minor,deg=-A+2*A*v/max,isM=Math.abs(v/major-Math.round(v/major))<1e-6;
+  const a=polar(cx,cy,r,deg),q=polar(cx,cy,r-(isM?9:4),deg);
+  s.appendChild(E('line',{x1:a[0],y1:a[1],x2:q[0],y2:q[1],stroke:'#000','stroke-width':isM?1.6:.7}));
+  if(isM){const t=polar(cx,cy,r-20,deg);s.appendChild(E('text',{x:t[0],y:t[1]+4,'text-anchor':'middle','font-size':11},String(+v.toFixed(2))))}}
+ const e=polar(cx,cy,r,A);
+ s.appendChild(E('text',{x:e[0]+8,y:e[1]+4,'font-size':12,'font-weight':'bold',fill:'#b71c1c'},name));
+}
+function meter(s,x,y,title,scales,frac){
+ s.appendChild(E('rect',{x,y,width:300,height:170,rx:10,fill:'#f5f0e1',stroke:'#333','stroke-width':2.5}));
+ s.appendChild(E('text',{x:x+150,y:y+18,'text-anchor':'middle','font-size':15,'font-weight':'bold'},title));
+ const cx=x+150,cy=y+168;
+ scales.forEach(sc=>dialScale(s,cx,cy,sc.r,sc.max,sc.major,sc.minor,sc.name));
+ const f=Math.max(-0.05,Math.min(1.06,frac)),tip=polar(cx,cy,136,-50+100*f);
+ s.appendChild(E('line',{x1:cx,y1:cy,x2:tip[0],y2:tip[1],stroke:'#c00','stroke-width':2.2,'stroke-linecap':'round'}));
+ s.appendChild(E('circle',{cx,cy:y+158,r:9,fill:'#444'}));
+}
+function term(s,k){const t=pos(k),black=BLACK.includes(k)||k==='mC',isS=!!S[k];
+ const fill=sel===k?'#ffeb3b':(black?'#111':(k==='mV'||!isS?'#e53935':'#e53935'));
+ const c=E('circle',{cx:t[0],cy:t[1],r:12,fill:isS&&k!=='mC'&&k!=='mV'?'#666':fill,stroke:'#000','stroke-width':2});
+ s.appendChild(c);
+ const dir=T[k]?T[k][3]:0;
+ if(t[2])s.appendChild(E('text',{x:t[0],y:t[1]+(dir?-18:(isS?-18:28)),'text-anchor':'middle','font-size':13,'font-weight':'bold'},t[2]));
+ const h=E('circle',{cx:t[0],cy:t[1],r:20,fill:'transparent',style:'cursor:pointer'});h.onclick=()=>pick(k);s.appendChild(h)}
+function wirePath(a,b){const A=pos(a),B=pos(b),da=(T[a]&&T[a][3])?-90:90,db=(T[b]&&T[b][3])?-90:90;
+ return`M${A[0]},${A[1]} C${A[0]},${A[1]+da} ${B[0]},${B[1]+db} ${B[0]},${B[1]}`}
 function upd(){
  const s=$('svg');s.innerHTML='';
- const box=(x,y,w,h,fill,label)=>{s.appendChild(svgEl('rect',{x,y,width:w,height:h,rx:8,fill,stroke:'#333','stroke-width':2}));
-  s.appendChild(svgEl('text',{x:x+w/2,y:y+18,'text-anchor':'middle','font-size':15,fill:'#000'},label))};
- const r=solve();
- box(25,300,235,70,'#ffe9a8','電池盒(3×1.5V串聯)');
- box(295,300,110,70,'#e3f2fd','');
- box(445,300,125,70,'#d7ccc8','電阻器');
- box(60,30,170,110,'#e8f5e9','');box(440,30,170,110,'#fff3e0','');
- s.appendChild(svgEl('text',{x:145,y:55,'text-anchor':'middle','font-size':15},'毫安培計 (量程500 mA)'));
- s.appendChild(svgEl('text',{x:525,y:55,'text-anchor':'middle','font-size':15},'伏特計 (量程5 V)'));
- s.appendChild(svgEl('rect',{x:80,y:68,width:130,height:36,rx:4,fill:'#222'}));
- s.appendChild(svgEl('rect',{x:460,y:68,width:130,height:36,rx:4,fill:'#222'}));
- s.appendChild(svgEl('text',{x:145,y:95,'text-anchor':'middle','font-size':20,fill:'#7CFC00','font-family':'monospace'},fmt(r.i*1000,500,'mA',1)));
- s.appendChild(svgEl('text',{x:525,y:95,'text-anchor':'middle','font-size':20,fill:'#7CFC00','font-family':'monospace'},fmt(r.v,5,'V',2)));
- const lv=svgEl('line',{x1:320,y1:335,x2:st.sw?380:360,y2:st.sw?335:305,stroke:'#333','stroke-width':6,'stroke-linecap':'round',style:'cursor:pointer'});
- s.appendChild(lv);
- const hit=svgEl('rect',{x:295,y:300,width:110,height:70,fill:'transparent',style:'cursor:pointer'});hit.onclick=()=>{st.sw=!st.sw;upd()};s.appendChild(hit);
- s.appendChild(svgEl('text',{x:350,y:362,'text-anchor':'middle','font-size':14},'開關:'+(st.sw?'閉合':'拉起')+'(點我)'));
- st.wires.forEach((w,i)=>{const a=T[w[0]],b=T[w[1]],da=a[1]<200?80:-80,db=b[1]<200?80:-80;
-  const d=`M${a[0]},${a[1]} C${a[0]},${a[1]+da} ${b[0]},${b[1]+db} ${b[0]},${b[1]}`;
-  s.appendChild(svgEl('path',{d,fill:'none',stroke:COL[i%6],'stroke-width':5,'stroke-linecap':'round'}));
-  const h2=svgEl('path',{d,fill:'none',stroke:'transparent','stroke-width':22,style:'cursor:pointer'});
-  h2.onclick=()=>{st.wires.splice(i,1);sel=null;upd()};s.appendChild(h2)});
- Object.keys(T).forEach(k=>{const t=T[k];
-  const pos=k.endsWith('+')||k==='b1'||k==='b2'||k==='b3';
-  const c=svgEl('circle',{cx:t[0],cy:t[1],r:11,fill:sel===k?'#ffeb3b':(k==='a+'||k==='v+'?'#e53935':(k==='b0'||k==='a-'||k==='v-'?'#222':'#999')),stroke:'#000','stroke-width':2,style:'cursor:pointer'});
-  c.onclick=()=>pick(k);s.appendChild(c);
-  if(t[2])s.appendChild(svgEl('text',{x:t[0],y:t[1]+(t[1]<200?-18:-17)+(t[1]<200?36:0),'text-anchor':'middle','font-size':13},t[2]));
-  const hc=svgEl('circle',{cx:t[0],cy:t[1],r:20,fill:'transparent',style:'cursor:pointer'});hc.onclick=()=>pick(k);s.appendChild(hc)});
+ const r=readings();
+ meter(s,20,10,'毫安培計',[{r:132,max:50,major:10,minor:1,name:'50mA'},{r:102,max:500,major:100,minor:10,name:'500mA'},{r:72,max:5,major:1,minor:0.1,name:'5A'}],r.fa);
+ meter(s,440,10,'伏特計',[{r:132,max:5,major:1,minor:0.1,name:'5V'},{r:102,max:15,major:5,minor:0.5,name:'15V'},{r:72,max:50,major:10,minor:1,name:'50V'}],r.fv);
+ s.appendChild(E('rect',{x:20,y:250,width:210,height:390,rx:16,fill:'#ffc107',stroke:'#333','stroke-width':3}));
+ s.appendChild(E('text',{x:125,y:272,'text-anchor':'middle','font-size':15,'font-weight':'bold'},'數位三用電表'));
+ s.appendChild(E('rect',{x:40,y:282,width:170,height:52,rx:6,fill:'#b7c9a8',stroke:'#333','stroke-width':2}));
+ s.appendChild(E('text',{x:200,y:324,'text-anchor':'end','font-size':34,'font-family':'monospace','font-weight':'bold',fill:'#1b2a12'},ohmRead()));
+ const cx=125,cy=450;
+ s.appendChild(E('circle',{cx,cy,r:34,fill:'#444',stroke:'#000','stroke-width':2}));
+ const ang=-140+st.mr*35,pt=polar(cx,cy,32,ang);
+ s.appendChild(E('line',{x1:cx,y1:cy,x2:pt[0],y2:pt[1],stroke:'#fff','stroke-width':5,'stroke-linecap':'round'}));
+ const kb=E('circle',{cx,cy,r:34,fill:'transparent',style:'cursor:pointer'});kb.onclick=()=>{st.mr=(st.mr+1)%9;upd()};s.appendChild(kb);
+ DIAL.forEach((d,i)=>{const q=polar(cx,cy,64,-140+i*35);
+  s.appendChild(E('text',{x:q[0],y:q[1]+4,'text-anchor':'middle','font-size':i>6?11:13,'font-weight':st.mr===i?'bold':'normal',fill:st.mr===i?'#c00':'#000'},i===7?'DCV':i===8?'DCA':(i>0?'Ω'+d:d)));
+  const hq=E('circle',{cx:q[0],cy:q[1],r:16,fill:'transparent',style:'cursor:pointer'});hq.onclick=()=>{st.mr=i;upd()};s.appendChild(hq)});
+ s.appendChild(E('text',{x:125,y:545,'text-anchor':'middle','font-size':11},'點旋鈕或檔位文字可轉換'));
+ s.appendChild(E('rect',{x:270,y:300,width:125,height:80,rx:8,fill:'#e3f2fd',stroke:'#333','stroke-width':2}));
+ s.appendChild(E('line',{x1:295,y1:360,x2:st.sw?365:340,y2:st.sw?360:318,stroke:'#333','stroke-width':6,'stroke-linecap':'round'}));
+ s.appendChild(E('text',{x:332,y:320,'text-anchor':'middle','font-size':13},'開關:'+(st.sw?'閉合':'拉起')));
+ const sh=E('rect',{x:270,y:300,width:125,height:80,fill:'transparent',style:'cursor:pointer'});sh.onclick=()=>{st.sw=!st.sw;upd()};s.appendChild(sh);
+ s.appendChild(E('line',{x1:460,y1:345,x2:720,y2:345,stroke:'#888','stroke-width':4}));
+ s.appendChild(E('rect',{x:540,y:322,width:100,height:46,rx:20,fill:'#e8d4a8',stroke:'#6d4c41','stroke-width':2}));
+ const d1=Math.floor(R/10),d2=R%10;
+ [[558,BAND[d1]],[580,BAND[d2]],[602,BAND[0]],[624,'#d4af37']].forEach(b=>s.appendChild(E('rect',{x:b[0],y:322,width:10,height:46,fill:b[1],stroke:'#555','stroke-width':.5})));
+ s.appendChild(E('text',{x:590,y:312,'text-anchor':'middle','font-size':13},'色碼電阻器'));
+ s.appendChild(E('rect',{x:260,y:690,width:480,height:62,rx:8,fill:'#ffe9a8',stroke:'#333','stroke-width':2}));
+ s.appendChild(E('text',{x:500,y:735,'text-anchor':'middle','font-size':14},'電池盒:3顆1.5V電池串聯'));
+ st.wires.forEach((w,i)=>{const d=wirePath(w[0],w[1]);
+  s.appendChild(E('path',{d,fill:'none',stroke:COL[i%6],'stroke-width':5,'stroke-linecap':'round'}));
+  const hp=E('path',{d,fill:'none',stroke:'transparent','stroke-width':22,style:'cursor:pointer'});hp.onclick=()=>{st.wires.splice(i,1);sel=null;upd()};s.appendChild(hp)});
+ Object.keys(st.leads).forEach(sk=>{const tk=st.leads[sk];if(!tk)return;
+  const d=wirePath(sk,tk),c=sk==='mC'?'#111':(sk==='mV'?'#c00':'#999');
+  s.appendChild(E('path',{d,fill:'none',stroke:c,'stroke-width':4,'stroke-dasharray':'2 0'}));
+  const t=T[tk];s.appendChild(E('circle',{cx:t[0],cy:t[1],r:6,fill:c}));
+  const hp=E('path',{d,fill:'none',stroke:'transparent','stroke-width':22,style:'cursor:pointer'});hp.onclick=()=>{delete st.leads[sk];sel=null;upd()};s.appendChild(hp)});
+ Object.keys(T).forEach(k=>term(s,k));Object.keys(S).forEach(k=>term(s,k));
  $('wcount').textContent='已接導線:'+st.wires.length+' / 6 條';
  let m='';
- if(r.short&&st.sw)m='⚠ 電路短路!請立刻拉起開關並檢查接線。';
- else if(r.short)m='⚠ 電池盒發生短路,請檢查導線。';
+ if(r.short)m='⚠ 電池盒發生短路!請立刻拉起開關並檢查接線。';
+ else if(r.fa>1.06||r.fv>1.06)m='⚠ 指針已打滿,請換較大的量程。';
+ else if(r.fa<-0.01||r.fv<-0.01)m='⚠ 指針反偏,請對調電表的接線(紅進黑出)。';
  else if(sel)m='已選取接點,請再點選要連接的另一個接點。';
+ else if(st.mr>0&&st.mr<7&&st.sw)m='⚠ 測量電阻前請先拉起開關。';
  else m=st.sw?'開關已閉合,請讀取電表。':'開關拉起中。';
  $('simmsg').textContent=m;
  save();
@@ -197,19 +266,12 @@ function upd(){
 function pick(k){
  if(!sel){sel=k;upd();return}
  if(sel===k){sel=null;upd();return}
- if(st.wires.some(w=>(w[0]===sel&&w[1]===k)||(w[0]===k&&w[1]===sel))){sel=null;upd();return}
- if(st.wires.length>=6){sel=null;$('simmsg').textContent='導線只有6條,請先點一下導線拆除再重接。';upd();$('simmsg').textContent='導線只有6條,請先點一下導線拆除再重接。';return}
- st.wires.push([sel,k]);sel=null;upd();
-}
-function measureR(){
- const k=$('rng').value;
- if(k===''||k==='0'){$('ohm').textContent=k==='0'?'---':'請選檔位';return}
- if(st.sw){$('ohm').textContent='請先拉起開關';return}
- if(st.wires.some(w=>w.includes('r1')||w.includes('r2'))){$('ohm').textContent='請先拆除電阻器導線';return}
- const fs=[0,20e6,2e6,200e3,20e3,2e3,200][k],dec=[0,2,3,1,2,3,1][k],sc=[1,1e6,1e6,1e3,1e3,1e3,1][k];
- if(!st.m)st.m=1+(Math.random()-.5)*0.02;
- const val=R*st.m;
- $('ohm').textContent=val>fs?'1 (超出檔位)':(val/sc).toFixed(dec);
+ const a=sel,b=k,sa=!!S[a],sb=!!S[b];sel=null;
+ if(sa&&sb){upd();return}
+ if(sa||sb){st.leads[sa?a:b]=sa?b:a;upd();return}
+ if(st.wires.some(w=>(w[0]===a&&w[1]===b)||(w[0]===b&&w[1]===a))){upd();return}
+ if(st.wires.length>=6){upd();$('simmsg').textContent='導線只有6條,請先點一下導線拆除再重接。';return}
+ st.wires.push([a,b]);upd();
 }
 function draw(){const c=$('gr'),g=c.getContext('2d');g.clearRect(0,0,500,320);
  g.strokeStyle='#000';g.lineWidth=1.5;g.fillStyle='#000';g.font='13px sans-serif';
@@ -221,7 +283,7 @@ function draw(){const c=$('gr'),g=c.getContext('2d');g.clearRect(0,0,500,320);
  g.beginPath();g.moveTo(X(0),Y(0));pts.sort((a,b)=>a[0]-b[0]).forEach(p=>g.lineTo(X(p[0]),Y(p[1])));g.strokeStyle='#1769aa';g.stroke();
  pts.forEach(p=>{g.fillStyle='#c00';g.beginPath();g.arc(X(p[0]),Y(p[1]),5,0,7);g.fill();g.fillStyle='#000';g.fillText(p[0]+','+p[1],X(p[0])+6,Y(p[1])-6)});
 }
-const F='cls no nm q1 q2 q3 q4 q5 q6 v1 v2 v3 V1 V2 V3 I1 I2 I3 R1 R2 R3 M d1 d2 d3 d4 d5'.split(' ');
+const F='cls no nm q1 q2 q3 q4 q5 q6 v1 v2 v3 V1 V2 V3 I1 I2 I3 R1 R2 R3 cc M d1 d2 d3 d4 d5'.split(' ');
 function saveF(){const o={};F.forEach(k=>o[k]=$(k).value);o.plan=(document.querySelector('[name=plan]:checked')||{}).value||'';localStorage.setItem('ohmF',JSON.stringify(o))}
 document.addEventListener('input',saveF);document.addEventListener('change',saveF);
 (function load(){const o=JSON.parse(localStorage.getItem('ohmF')||'{}');F.forEach(k=>{if(o[k]!==undefined)$(k).value=o[k]});
@@ -244,15 +306,16 @@ function grade(){
  for(let i=1;i<=3;i++){
   const V=parseFloat(v('V'+i)),I=parseFloat(v('I'+i)),Rr=parseFloat(v('R'+i));
   if(near(V,1.5*i,.15))t+=3;
-  if(near(I,V/R*1000,.1))t+=4;
+  if(near(I,V/R*1000,.15))t+=4;
   if(!isNaN(V)&&!isNaN(I)&&I>0&&near(Rr,V/I*1000,.1)&&near(Rr,R,.15))t+=4;
   if(!isNaN(Rr))Rs.push(Rr);
  }
  s['數據表']=t;
- s['三用電表']=near(parseFloat(v('M')),R,.08)?6:0;
+ s['三用電表']=near(parseFloat(v('M')),R*st.m,.08)?6:0;
+ s['色碼']=near(parseFloat(v('cc')),R,.01)?4:0;
  s['正比']=v('d1')=='正比'?8:0;
- s['圖形']=v('d2')=='通過原點的直線'?5:0;
- s['R公式']=v('d3')=='V ÷ I'?5:0;
+ s['圖形']=v('d2')=='通過原點的直線'?3:0;
+ s['R公式']=v('d3')=='V ÷ I'?3:0;
  const avg=Rs.length?Rs.reduce((a,b)=>a+b)/Rs.length:NaN,M=parseFloat(v('M'));
  const same=!isNaN(avg)&&!isNaN(M)&&Math.abs(avg-M)/M<.05;
  s['相同/不同']=(v('d4')&&((v('d4')=='相同')==same))?5:0;
