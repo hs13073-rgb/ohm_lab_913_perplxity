@@ -22,13 +22,16 @@ label{margin-right:10px;display:inline-block}
 .meter small{display:block;color:#ccc;font-size:.8rem}
 canvas{max-width:100%;background:#fff;border:1px solid #ccc}
 .id input{margin:3px}
-.hide{display:none}
+.hide{display:none}#zoom.hide{display:none!important}
 #done{background:#e8f5e9;border:2px solid #2e7d32;text-align:center;font-size:1.1rem}
 .code{font-size:9px;color:#777;word-break:break-all}
 body.pdfmode{background:#fff}body.pdfmode .noprint,body.pdfmode #sim{display:none!important}body.pdfmode section{box-shadow:none;border:1px solid #ccc}body.pdfmode input,body.pdfmode textarea,body.pdfmode select{border:none;border-bottom:1px solid #000}
 @media print{body{background:#fff}.noprint,#sim{display:none!important}section{box-shadow:none;break-inside:avoid;border:1px solid #ccc}input,textarea,select{border:none;border-bottom:1px solid #000}}
 </style></head><body>
 <h1>實驗4-4 歐姆定律(課本第113~115頁)</h1>
+<div id="zoom" class="hide noprint" onclick="closeZoom()" style="position:fixed;left:0;top:0;width:100%;height:100%;background:rgba(0,0,0,.78);z-index:9999;display:flex;align-items:center;justify-content:center;flex-direction:column">
+<svg id="zsvg" viewBox="0 0 300 170" style="width:96vw;max-width:1100px;background:#f5f0e1;border-radius:12px"></svg>
+<div style="color:#fff;margin-top:12px;font-size:1.1rem">放大檢視(點任何地方關閉)</div></div>
 <main>
 <section class="id"><h2>學生資料</h2>
 班級 <input type="text" id="cls" size="6"> 座號 <input type="text" id="no" size="4"> 姓名 <input type="text" id="nm" size="10">
@@ -196,7 +199,9 @@ function dialScale(s,cx,cy,r,max,major,minor,name){
  const e=polar(cx,cy,r,A);
  s.appendChild(E('text',{x:e[0]+8,y:e[1]+4,'font-size':12,'font-weight':'bold',fill:'#b71c1c'},name));
 }
+window.MT=window.MT||{};
 function meter(s,x,y,title,scales,frac){
+ if(s===$('svg')){window.MT[title]=[title,scales,frac]}
  s.appendChild(E('rect',{x,y,width:300,height:170,rx:10,fill:'#f5f0e1',stroke:'#333','stroke-width':2.5}));
  s.appendChild(E('text',{x:x+150,y:y+18,'text-anchor':'middle','font-size':15,'font-weight':'bold'},title));
  const cx=x+150,cy=y+168;
@@ -204,7 +209,11 @@ function meter(s,x,y,title,scales,frac){
  const f=Math.max(-0.05,Math.min(1.06,frac)),tip=polar(cx,cy,136,-50+100*f);
  s.appendChild(E('line',{x1:cx,y1:cy,x2:tip[0],y2:tip[1],stroke:'#c00','stroke-width':2.2,'stroke-linecap':'round'}));
  s.appendChild(E('circle',{cx,cy:y+158,r:9,fill:'#444'}));
+ if(s===$('svg')){s.appendChild(E('text',{x:x+290,y:y+18,'text-anchor':'end','font-size':12,fill:'#1769aa'},'🔍 點擊放大'));
+  const zr=E('rect',{x,y,width:300,height:170,fill:'transparent',style:'cursor:zoom-in'});zr.onclick=()=>openZoom(title);s.appendChild(zr)}
 }
+function openZoom(t){const m=window.MT[t];if(!m)return;const z=$('zsvg');z.innerHTML='';meter(z,0,0,m[0],m[1],m[2]);$('zoom').classList.remove('hide')}
+function closeZoom(){$('zoom').classList.add('hide')}
 function term(s,k){const t=pos(k),black=BLACK.includes(k)||k==='mC',isS=!!S[k];
  const fill=sel===k?'#ffeb3b':(black?'#111':(k==='mV'||!isS?'#e53935':'#e53935'));
  const c=E('circle',{cx:t[0],cy:t[1],r:12,fill:isS&&k!=='mC'&&k!=='mV'?'#666':fill,stroke:'#000','stroke-width':2});
