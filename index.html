@@ -25,7 +25,7 @@ canvas{max-width:100%;background:#fff;border:1px solid #ccc}
 .hide{display:none}
 #done{background:#e8f5e9;border:2px solid #2e7d32;text-align:center;font-size:1.1rem}
 .code{font-size:9px;color:#777;word-break:break-all}
-body.pdfmode{background:#fff}body.pdfmode .noprint,body.pdfmode #sim{display:none!important}body.pdfmode section{box-shadow:none;border:1px solid #ccc}body.pdfmode input,body.pdfmode textarea,body.pdfmode select{border:none;border-bottom:1px solid #000}
+body.pdfmode{background:#fff}body.pdfmode main{width:780px;max-width:780px;margin:0}body.pdfmode .noprint,body.pdfmode #sim{display:none!important}body.pdfmode section{box-shadow:none;border:1px solid #ccc}body.pdfmode input,body.pdfmode textarea,body.pdfmode select{border:none;border-bottom:1px solid #000}
 @media print{body{background:#fff}.noprint,#sim{display:none!important}section{box-shadow:none;break-inside:avoid;border:1px solid #ccc}input,textarea,select{border:none;border-bottom:1px solid #000}}
 </style></head><body>
 <h1>實驗4-4 歐姆定律(課本第113~115頁)</h1>
@@ -442,17 +442,31 @@ function submitAll(){
  if(SHEET_URL)fetch(SHEET_URL,{method:'POST',mode:'no-cors',body:JSON.stringify(Object.assign({token:TOKEN},rec))}).catch(()=>{});
  lock();
 }
-function savePDF(){
+function svgToPng(svg){return new Promise((res,rej)=>{
+ const c=svg.cloneNode(true);c.setAttribute('xmlns','http://www.w3.org/2000/svg');
+ c.setAttribute('width','760');c.setAttribute('height','440');c.removeAttribute('style');
+ const bg=document.createElementNS('http://www.w3.org/2000/svg','rect');bg.setAttribute('width','760');bg.setAttribute('height','440');bg.setAttribute('fill','#fff');c.insertBefore(bg,c.firstChild);
+ c.querySelectorAll('[style]').forEach(e=>e.removeAttribute('style'));
+ const url='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(c));
+ const im=new Image();im.onload=()=>{const cv=document.createElement('canvas');cv.width=1520;cv.height=880;
+  const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,1520,880);x.drawImage(im,0,0,1520,880);res(cv.toDataURL('image/png'))};
+ im.onerror=rej;im.src=url})}
+async function savePDF(){
  const name='歐姆定律_'+$('cls').value+'班'+$('no').value+'號_'+$('nm').value+'.pdf';
  if(typeof html2pdf==='undefined'){alert('PDF工具載入失敗,請檢查網路,或改按「列印(備用)」後選擇「另存為PDF」');return}
+ let png=null;
+ try{dsel=null;dcomp=null;updD();png=await svgToPng($('dsvg'))}catch(e){png=null}
  document.body.classList.add('pdfmode');
  window.scrollTo(0,0);
- html2pdf().set({margin:8,filename:name,image:{type:'jpeg',quality:0.95},
-  html2canvas:{scale:2,useCORS:true,scrollY:0},
-  jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},
-  pagebreak:{mode:['css','legacy'],avoid:'section'}
- }).from(document.querySelector('main')).save()
- .catch(()=>alert('下載失敗,請改按「列印(備用)」'))
- .finally(()=>document.body.classList.remove('pdfmode'));
+ try{
+  await html2pdf().set({margin:8,filename:name,image:{type:'jpeg',quality:0.95},
+   html2canvas:{scale:2,useCORS:true,scrollY:0,windowWidth:820,
+    onclone:d=>{const sv=d.getElementById('dsvg');
+     if(sv&&png){const im=d.createElement('img');im.src=png;im.style.cssText='display:block;width:100%;max-width:760px;height:auto';sv.parentNode.replaceChild(im,sv)}}},
+   jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},
+   pagebreak:{mode:['css','legacy'],avoid:'section'}
+  }).from(document.querySelector('main')).save();
+ }catch(e){alert('下載失敗,請改按「列印(備用)」後選擇「另存為PDF」')}
+ finally{document.body.classList.remove('pdfmode')}
 }
 </script></body></html>
