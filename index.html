@@ -25,7 +25,7 @@ canvas{max-width:100%;background:#fff;border:1px solid #ccc}
 .hide{display:none}
 #done{background:#e8f5e9;border:2px solid #2e7d32;text-align:center;font-size:1.1rem}
 .code{font-size:9px;color:#777;word-break:break-all}
-body.pdfmode{background:#fff}body.pdfmode main{width:780px;max-width:780px;margin:0}body.pdfmode .noprint,body.pdfmode #sim{display:none!important}body.pdfmode section{box-shadow:none;border:1px solid #ccc}body.pdfmode input,body.pdfmode textarea,body.pdfmode select{border:none;border-bottom:1px solid #000}
+body.pdfmode{background:#fff}body.pdfmode .noprint,body.pdfmode #sim{display:none!important}body.pdfmode section{box-shadow:none;border:1px solid #ccc}body.pdfmode input,body.pdfmode textarea,body.pdfmode select{border:none;border-bottom:1px solid #000}
 @media print{body{background:#fff}.noprint,#sim{display:none!important}section{box-shadow:none;break-inside:avoid;border:1px solid #ccc}input,textarea,select{border:none;border-bottom:1px solid #000}}
 </style></head><body>
 <h1>實驗4-4 歐姆定律(課本第113~115頁)</h1>
@@ -451,22 +451,51 @@ function svgToPng(svg){return new Promise((res,rej)=>{
  const im=new Image();im.onload=()=>{const cv=document.createElement('canvas');cv.width=1520;cv.height=880;
   const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,1520,880);x.drawImage(im,0,0,1520,880);res(cv.toDataURL('image/png'))};
  im.onerror=rej;im.src=url})}
+const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
+function reportHTML(png){
+ const v=k=>esc($(k).value||'(未填)'),plan=(document.querySelector('[name=plan]:checked')||{}).value;
+ const planT=plan==='A'?'利用1~3個電池,測量不同電壓時,通過電阻器的電流大小。':(plan==='B'?'利用1~3個電阻,測量不同電阻時,通過電阻器的電流大小。':'(未填)');
+ const td='style="border:1px solid #555;padding:5px;text-align:center"',h3='style="margin:14px 0 6px;color:#1769aa;font-size:16px;border-left:5px solid #1769aa;padding-left:6px"';
+ let gimg='';try{gimg='<img src="'+$('gr').toDataURL('image/png')+'" style="width:380px;display:block;margin:6px 0">'}catch(e){}
+ return `<div style="font-family:'Noto Sans TC','Microsoft JhengHei',sans-serif;font-size:14px;line-height:1.6;color:#000;width:700px">
+ <div style="background:#1769aa;color:#fff;text-align:center;font-size:20px;padding:10px;font-weight:bold">實驗4-4 歐姆定律 學習單</div>
+ <p>班級:${v('cls')}　座號:${v('no')}　姓名:${v('nm')}</p>
+ <div ${h3}>一、提問與假設</div><div>電阻器兩端的電壓越大,通過電阻器的電流:<b>${v('q1')}</b></div>
+ <div ${h3}>二、變因設定</div>
+ <table style="border-collapse:collapse;width:100%"><tr><th ${td} width="25%">操縱變因</th><td ${td}>${v('v1')}</td></tr><tr><th ${td}>控制變因</th><td ${td}>${v('v2')}</td></tr><tr><th ${td}>應變變因</th><td ${td}>${v('v3')}</td></tr></table>
+ <div ${h3}>三、選用器材</div><div>測量電阻器兩端的電壓:<b>${v('q2')}</b>;測量通過電阻器的電流:<b>${v('q3')}</b></div>
+ <div ${h3}>四、實驗計畫與電路圖</div><div>實驗計畫:${planT}</div><div>增加電壓的方法:${v('q6')}</div>
+ ${png?'<div style="margin-top:6px">我的電路圖:</div><img src="'+png+'" style="width:600px;display:block;border:1px solid #bbb;margin-top:4px">':'<div>(電路圖未能輸出)</div>'}
+ <div ${h3}>五、實驗紀錄</div>
+ <table style="border-collapse:collapse;width:100%"><tr><th ${td}>電池個數</th><th ${td}>1個</th><th ${td}>2個</th><th ${td}>3個</th></tr>
+ <tr><th ${td}>電壓 V (V)</th><td ${td}>${esc($('V1').value)}</td><td ${td}>${esc($('V2').value)}</td><td ${td}>${esc($('V3').value)}</td></tr>
+ <tr><th ${td}>電流 I (mA)</th><td ${td}>${esc($('I1').value)}</td><td ${td}>${esc($('I2').value)}</td><td ${td}>${esc($('I3').value)}</td></tr>
+ <tr><th ${td}>電阻 R=V/I (Ω)</th><td ${td}>${esc($('R1').value)}</td><td ${td}>${esc($('R2').value)}</td><td ${td}>${esc($('R3').value)}</td></tr></table>
+ <div style="margin-top:8px">電流-電壓關係圖:</div>${gimg}
+ <div>三用電表測量電阻值:<b>${esc($('M').value||'(未填)')}</b> Ω</div>
+ <div ${h3}>六、結果與討論</div>
+ <div>1. 電壓與電流成:<b>${v('d1')}</b>;I-V 圖是:<b>${v('d2')}</b>;電阻值等於:<b>${v('d3')}</b></div>
+ <div>2. 三用電表測得的電阻值和實驗結果:<b>${v('d4')}</b></div>
+ <div>可能原因:${v('d5')}</div></div>`;
+}
 async function savePDF(){
  const name='歐姆定律_'+$('cls').value+'班'+$('no').value+'號_'+$('nm').value+'.pdf';
  if(typeof html2pdf==='undefined'){alert('PDF工具載入失敗,請檢查網路,或改按「列印(備用)」後選擇「另存為PDF」');return}
  let png=null;
  try{dsel=null;dcomp=null;updD();png=await svgToPng($('dsvg'))}catch(e){png=null}
- document.body.classList.add('pdfmode');
+ try{draw()}catch(e){}
+ const rep=document.createElement('div');
+ rep.style.cssText='position:fixed;left:0;top:0;z-index:99999;background:#fff;padding:0;width:700px;overflow:visible';
+ rep.innerHTML=reportHTML(png);document.body.appendChild(rep);
  window.scrollTo(0,0);
  try{
-  await html2pdf().set({margin:8,filename:name,image:{type:'jpeg',quality:0.95},
-   html2canvas:{scale:2,useCORS:true,scrollY:0,windowWidth:820,
-    onclone:d=>{const sv=d.getElementById('dsvg');
-     if(sv&&png){const im=d.createElement('img');im.src=png;im.style.cssText='display:block;width:100%;max-width:760px;height:auto';sv.parentNode.replaceChild(im,sv)}}},
+  await Promise.all([...rep.querySelectorAll('img')].map(i=>i.decode?i.decode().catch(()=>0):0));
+  await html2pdf().set({margin:[8,8,8,8],filename:name,image:{type:'jpeg',quality:0.95},
+   html2canvas:{scale:2,useCORS:true,scrollX:0,scrollY:0,windowWidth:760,backgroundColor:'#fff'},
    jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},
-   pagebreak:{mode:['css','legacy'],avoid:'section'}
-  }).from(document.querySelector('main')).save();
+   pagebreak:{mode:['css','legacy'],avoid:['tr','img']}
+  }).from(rep).save();
  }catch(e){alert('下載失敗,請改按「列印(備用)」後選擇「另存為PDF」')}
- finally{document.body.classList.remove('pdfmode')}
+ finally{document.body.removeChild(rep)}
 }
 </script></body></html>
