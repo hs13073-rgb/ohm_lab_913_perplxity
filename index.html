@@ -115,7 +115,6 @@ body.pdfmode{background:#fff}body.pdfmode .noprint,body.pdfmode #sim{display:non
 
 </main>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 <script>
 const SHEET_URL="https://script.google.com/macros/s/AKfycbx2uHeYochB8IHmijpjHI72-P9I_nK446nBEokd1LS5eFG3g6F2ryLaRuMa5SVR5Pyy/exec";              // 貼上 Apps Script 部署後的 /exec 網址(留空則不回傳)
 const TOKEN="ohm4-4-請改成自己的暗號";   // 須與 Code.gs 的 TOKEN 相同
@@ -451,51 +450,68 @@ function svgToPng(svg){return new Promise((res,rej)=>{
  const im=new Image();im.onload=()=>{const cv=document.createElement('canvas');cv.width=1520;cv.height=880;
   const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,1520,880);x.drawImage(im,0,0,1520,880);res(cv.toDataURL('image/png'))};
  im.onerror=rej;im.src=url})}
-const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
-function reportHTML(png){
- const v=k=>esc($(k).value||'(未填)'),plan=(document.querySelector('[name=plan]:checked')||{}).value;
- const planT=plan==='A'?'利用1~3個電池,測量不同電壓時,通過電阻器的電流大小。':(plan==='B'?'利用1~3個電阻,測量不同電阻時,通過電阻器的電流大小。':'(未填)');
- const td='style="border:1px solid #555;padding:5px;text-align:center"',h3='style="margin:14px 0 6px;color:#1769aa;font-size:16px;border-left:5px solid #1769aa;padding-left:6px"';
- let gimg='';try{gimg='<img src="'+$('gr').toDataURL('image/png')+'" style="width:380px;display:block;margin:6px 0">'}catch(e){}
- return `<div style="font-family:'Noto Sans TC','Microsoft JhengHei',sans-serif;font-size:14px;line-height:1.6;color:#000;width:700px">
- <div style="background:#1769aa;color:#fff;text-align:center;font-size:20px;padding:10px;font-weight:bold">實驗4-4 歐姆定律 學習單</div>
- <p>班級:${v('cls')}　座號:${v('no')}　姓名:${v('nm')}</p>
- <div ${h3}>一、提問與假設</div><div>電阻器兩端的電壓越大,通過電阻器的電流:<b>${v('q1')}</b></div>
- <div ${h3}>二、變因設定</div>
- <table style="border-collapse:collapse;width:100%"><tr><th ${td} width="25%">操縱變因</th><td ${td}>${v('v1')}</td></tr><tr><th ${td}>控制變因</th><td ${td}>${v('v2')}</td></tr><tr><th ${td}>應變變因</th><td ${td}>${v('v3')}</td></tr></table>
- <div ${h3}>三、選用器材</div><div>測量電阻器兩端的電壓:<b>${v('q2')}</b>;測量通過電阻器的電流:<b>${v('q3')}</b></div>
- <div ${h3}>四、實驗計畫與電路圖</div><div>實驗計畫:${planT}</div><div>增加電壓的方法:${v('q6')}</div>
- ${png?'<div style="margin-top:6px">我的電路圖:</div><img src="'+png+'" style="width:600px;display:block;border:1px solid #bbb;margin-top:4px">':'<div>(電路圖未能輸出)</div>'}
- <div ${h3}>五、實驗紀錄</div>
- <table style="border-collapse:collapse;width:100%"><tr><th ${td}>電池個數</th><th ${td}>1個</th><th ${td}>2個</th><th ${td}>3個</th></tr>
- <tr><th ${td}>電壓 V (V)</th><td ${td}>${esc($('V1').value)}</td><td ${td}>${esc($('V2').value)}</td><td ${td}>${esc($('V3').value)}</td></tr>
- <tr><th ${td}>電流 I (mA)</th><td ${td}>${esc($('I1').value)}</td><td ${td}>${esc($('I2').value)}</td><td ${td}>${esc($('I3').value)}</td></tr>
- <tr><th ${td}>電阻 R=V/I (Ω)</th><td ${td}>${esc($('R1').value)}</td><td ${td}>${esc($('R2').value)}</td><td ${td}>${esc($('R3').value)}</td></tr></table>
- <div style="margin-top:8px">電流-電壓關係圖:</div>${gimg}
- <div>三用電表測量電阻值:<b>${esc($('M').value||'(未填)')}</b> Ω</div>
- <div ${h3}>六、結果與討論</div>
- <div>1. 電壓與電流成:<b>${v('d1')}</b>;I-V 圖是:<b>${v('d2')}</b>;電阻值等於:<b>${v('d3')}</b></div>
- <div>2. 三用電表測得的電阻值和實驗結果:<b>${v('d4')}</b></div>
- <div>可能原因:${v('d5')}</div></div>`;
+function makePDF(jpgs){
+ const enc=new TextEncoder(),chunks=[],off=[];let pos=0;
+ const push=x=>{const b=typeof x==='string'?enc.encode(x):x;chunks.push(b);pos+=b.length};
+ const n=jpgs.length;
+ push('%PDF-1.4\n');
+ off[1]=pos;push('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+ off[2]=pos;push('2 0 obj\n<< /Type /Pages /Count '+n+' /Kids ['+jpgs.map((_,i)=>(3+i*3)+' 0 R').join(' ')+'] >>\nendobj\n');
+ jpgs.forEach((j,i)=>{const p=3+i*3,c=p+1,m=p+2,cs='q 595 0 0 842 0 0 cm /Im0 Do Q';
+  off[p]=pos;push(p+' 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /Im0 '+m+' 0 R >> >> /Contents '+c+' 0 R >>\nendobj\n');
+  off[c]=pos;push(c+' 0 obj\n<< /Length '+cs.length+' >>\nstream\n'+cs+'\nendstream\nendobj\n');
+  off[m]=pos;push(m+' 0 obj\n<< /Type /XObject /Subtype /Image /Width '+j.w+' /Height '+j.h+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+j.data.length+' >>\nstream\n');
+  push(j.data);push('\nendstream\nendobj\n')});
+ const total=3+n*3,xr=pos;
+ let x='xref\n0 '+total+'\n0000000000 65535 f \n';
+ for(let i=1;i<total;i++)x+=String(off[i]).padStart(10,'0')+' 00000 n \n';
+ x+='trailer\n<< /Size '+total+' /Root 1 0 R >>\nstartxref\n'+xr+'\n%%EOF';
+ push(x);
+ let len=0;chunks.forEach(c=>len+=c.length);const out=new Uint8Array(len);let o=0;chunks.forEach(c=>{out.set(c,o);o+=c.length});
+ return out;
 }
+function dataToBytes(u){const b=atob(u.split(',')[1]),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a}
+
+function loadImg(u){return new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=u})}
 async function savePDF(){
  const name='歐姆定律_'+$('cls').value+'班'+$('no').value+'號_'+$('nm').value+'.pdf';
- if(typeof html2pdf==='undefined'){alert('PDF工具載入失敗,請檢查網路,或改按「列印(備用)」後選擇「另存為PDF」');return}
- let png=null;
- try{dsel=null;dcomp=null;updD();png=await svgToPng($('dsvg'))}catch(e){png=null}
+ let dimg=null;
+ try{dsel=null;dcomp=null;updD();dimg=await loadImg(await svgToPng($('dsvg')))}catch(e){dimg=null}
  try{draw()}catch(e){}
- const rep=document.createElement('div');
- rep.style.cssText='position:fixed;left:0;top:0;z-index:99999;background:#fff;padding:0;width:700px;overflow:visible';
- rep.innerHTML=reportHTML(png);document.body.appendChild(rep);
- window.scrollTo(0,0);
- try{
-  await Promise.all([...rep.querySelectorAll('img')].map(i=>i.decode?i.decode().catch(()=>0):0));
-  await html2pdf().set({margin:[8,8,8,8],filename:name,image:{type:'jpeg',quality:0.95},
-   html2canvas:{scale:2,useCORS:true,scrollX:0,scrollY:0,windowWidth:760,backgroundColor:'#fff'},
-   jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},
-   pagebreak:{mode:['css','legacy'],avoid:['tr','img']}
-  }).from(rep).save();
- }catch(e){alert('下載失敗,請改按「列印(備用)」後選擇「另存為PDF」')}
- finally{document.body.removeChild(rep)}
+ const W=1240,H=1754,M=70,FONT='"Noto Sans TC","Microsoft JhengHei","PingFang TC","Heiti TC",sans-serif',pages=[];
+ let cv,ctx,y=0;
+ const np=()=>{cv=document.createElement('canvas');cv.width=W;cv.height=H;ctx=cv.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);ctx.textBaseline='top';pages.push(cv);y=M};
+ const need=h=>{if(y+h>H-M)np()};
+ const wrap=(t,size,maxW,bold)=>{ctx.font=(bold?'bold ':'')+size+'px '+FONT;const out=[];String(t).split('\n').forEach(par=>{let line='';for(const ch of par){const tt=line+ch;if(ctx.measureText(tt).width>maxW&&line){out.push(line);line=ch}else line=tt}out.push(line)});return out};
+ const para=(t,o)=>{o=Object.assign({size:26,bold:false,color:'#000',x:M,w:W-2*M,gap:8},o||{});
+  wrap(t,o.size,o.w,o.bold).forEach(l=>{need(o.size*1.6);ctx.font=(o.bold?'bold ':'')+o.size+'px '+FONT;ctx.fillStyle=o.color;ctx.fillText(l,o.x,y);y+=o.size*1.6});y+=o.gap};
+ const head=t=>{need(80);y+=14;ctx.fillStyle='#1769aa';ctx.fillRect(M,y,8,38);ctx.font='bold 30px '+FONT;ctx.fillText(t,M+20,y+3);y+=54};
+ const table=(rows,widths,hd)=>{rows.forEach((r,ri)=>{need(60);let x=M;r.forEach((c,ci)=>{const w=widths[ci];
+   ctx.fillStyle=(hd&&ri===0)||ci===0?'#e8f0f8':'#fff';ctx.fillRect(x,y,w,56);ctx.strokeStyle='#555';ctx.lineWidth=2;ctx.strokeRect(x,y,w,56);
+   ctx.fillStyle='#000';ctx.font=((hd&&ri===0)||ci===0?'bold ':'')+'25px '+FONT;ctx.textAlign='center';ctx.fillText(String(c).slice(0,22),x+w/2,y+14);ctx.textAlign='left';x+=w});y+=56});y+=12};
+ const image=(im,w)=>{if(!im)return;const hh=w*im.height/im.width;need(hh+16);ctx.drawImage(im,M,y,w,hh);ctx.strokeStyle='#bbb';ctx.lineWidth=1;ctx.strokeRect(M,y,w,hh);y+=hh+16};
+ const g=k=>($(k).value||'').trim()||'(未填)';
+ np();
+ ctx.fillStyle='#1769aa';ctx.fillRect(0,0,W,110);ctx.fillStyle='#fff';ctx.font='bold 40px '+FONT;ctx.textAlign='center';ctx.fillText('實驗4-4 歐姆定律 學習單',W/2,32);ctx.textAlign='left';y=140;
+ para('班級:'+g('cls')+'　　座號:'+g('no')+'　　姓名:'+g('nm'),{bold:true});
+ head('一、提問與假設');para('電阻器兩端的電壓越大,通過電阻器的電流:'+g('q1'));
+ head('二、變因設定');table([['操縱變因',g('v1')],['控制變因',g('v2')],['應變變因',g('v3')]],[240,W-2*M-240]);
+ head('三、選用器材');para('測量電阻器兩端的電壓,應選用:'+g('q2'));para('測量通過電阻器的電流,應選用:'+g('q3'));
+ const plan=(document.querySelector('[name=plan]:checked')||{}).value;
+ head('四、實驗計畫與電路圖');
+ para('實驗計畫:'+(plan==='A'?'利用1~3個電池,測量不同電壓時,通過電阻器的電流大小。':plan==='B'?'利用1~3個電阻,測量不同電阻時,通過電阻器的電流大小。':'(未填)'));
+ para('增加電壓的方法:'+g('q6'));
+ para(dimg?'我的電路圖:':'(電路圖未能輸出)');image(dimg,W-2*M);
+ head('五、實驗紀錄');
+ table([['電池個數','1個','2個','3個'],['電壓 V (V)',$('V1').value,$('V2').value,$('V3').value],['電流 I (mA)',$('I1').value,$('I2').value,$('I3').value],['電阻 R=V/I (Ω)',$('R1').value,$('R2').value,$('R3').value]],[300,(W-2*M-300)/3,(W-2*M-300)/3,(W-2*M-300)/3],true);
+ para('電流-電壓關係圖:');image($('gr'),560);
+ para('三用電表測量電阻值:'+g('M')+' Ω');
+ head('六、結果與討論');
+ para('1. 電壓與電流成:'+g('d1'));para('    I-V 圖是:'+g('d2'));para('    電阻值等於:'+g('d3'));
+ para('2. 三用電表測得的電阻值和實驗結果:'+g('d4'));para('    可能原因:'+g('d5'));
+ const jp=pages.map(c=>({w:W,h:H,data:dataToBytes(c.toDataURL('image/jpeg',0.92))}));
+ const blob=new Blob([makePDF(jp)],{type:'application/pdf'}),url=URL.createObjectURL(blob);
+ const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();
+ setTimeout(()=>{document.body.removeChild(a);URL.revokeObjectURL(url)},3000);
 }
 </script></body></html>
